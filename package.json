@@ -1,0 +1,29 @@
+{
+  "name": "burgundysuite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Burgundy Suite & Resort — Nuxt 3 (Frontend) + Nest.js (Backend) Monorepo with Cloudflare D1 & R2",
+  "scripts": {
+    "dev": "concurrently -n \"backend,frontend\" -c \"magenta,cyan\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "start:backend": "npm --prefix backend run start:prod",
+    "start:frontend": "npm --prefix frontend run preview",
+    "d1:create": "wrangler d1 create burgundysuite-db",
+    "d1:migrate": "wrangler d1 execute burgundysuite-db --remote --file=./migrations/0001_initial_schema.sql",
+    "d1:seed": "wrangler d1 execute burgundysuite-db --remote --file=./migrations/seed.sql",
+    "d1:migrate:local": "wrangler d1 execute burgundysuite-db --local --file=./migrations/0001_initial_schema.sql",
+    "d1:seed:local": "wrangler d1 execute burgundysuite-db --local --file=./migrations/seed.sql"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "dependencies": {
+    "@better-auth/infra": "^0.4.22",
+    "better-auth": "^1.7.12"
+  }
+}
