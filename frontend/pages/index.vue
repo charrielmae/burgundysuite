@@ -25,17 +25,17 @@
       :summary="reviewSummary"
       :room-types="roomTypes"
       @review-submitted="fetchReviews"
-      @open-review-modal="isReviewModalOpen = true"
     />
 
     <Footer />
 
-    <!-- Automatic Public Guest Review Pop-Up Modal -->
+    <!-- Post-Checkout Guest Review Pop-Up Modal (Only appears after a booked guest checks out) -->
     <AutoReviewPopupModal
       :is-open="isReviewModalOpen"
       :room-types="roomTypes"
+      :booking="checkoutReviewBooking"
       @close="closeReviewModal"
-      @review-submitted="fetchReviews"
+      @review-submitted="handleReviewSubmitted"
     />
 
     <!-- Room Availability Modal (Check room availability without reserving) -->
@@ -58,12 +58,17 @@
       :initial-check-out="heroCheckOut"
       @close="isReservationModalOpen = false"
       @booking-success="handleBookingSuccess"
+      @manage-booking="handleOpenManageBooking"
     />
 
-    <!-- Guest Verify Booking Modal -->
+    <!-- Guest Verify Booking & Check-Out Modal -->
     <VerifyBookingModal
       :is-open="isMyBookingsModalOpen"
+      :initial-email="lastBookedEmail"
+      :reviewed-booking-ids="reviewedBookingIds"
       @close="isMyBookingsModalOpen = false"
+      @checkout-complete="handleGuestCheckoutComplete"
+      @open-review="openCheckoutReviewModal"
     />
   </main>
 </template>
@@ -167,12 +172,64 @@ const isAvailabilityModalOpen = ref(false);
 const isReservationModalOpen = ref(false);
 const isMyBookingsModalOpen = ref(false);
 const isReviewModalOpen = ref(false);
+const checkoutReviewBooking = ref<any | null>(null);
+const lastBookedEmail = ref<string>('');
+const reviewedBookingIds = ref<number[]>([]);
 const selectedSuiteTypeId = ref<number>(1);
 const heroCheckIn = ref<string>('');
 const heroCheckOut = ref<string>('');
 
 let pollTimer: ReturnType<typeof setInterval> | null = null;
-let autoReviewTimer: ReturnType<typeof setTimeout> | null = null;
+
+const ACTIVE_BOOKINGS_KEY = 'burgundy_guest_active_bookings';
+const PROMPTED_BOOKINGS_KEY = 'burgundy_prompted_review_bookings';
+const REVIEWED_BOOKINGS_KEY = 'burgundy_reviewed_bookings';
+
+const readNumberList = (key: string): number[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(Number).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeNumberList = (key: string, ids: number[]) => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(key, JSON.stringify(Array.from(new Set(ids))));
+  } catch {}
+};
+
+const checkTrackedBookingsForCheckout = async () => {
+  if (typeof window === 'undefined' || isReviewModalOpen.value) return;
+  try {
+    const raw = localStorage.getItem(ACTIVE_BOOKINGS_KEY);
+    const tracked: any[] = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(tracked) || tracked.length === 0) return;
+
+    const prompted = readNumberList(PROMPTED_BOOKINGS_KEY);
+    const reviewed = readNumberList(REVIEWED_BOOKINGS_KEY);
+
+    for (const item of tracked) {
+      const bId = Number(item?.booking_id);
+      if (!bId || prompted.includes(bId) || reviewed.includes(bId)) continue;
+
+      const res = await request<{ success: boolean; data: any[] }>(`/api/bookings?id=${bId}`);
+      const liveBooking = Array.isArray(res.data)
+        ? res.data.find((b) => Number(b.booking_id) === bId)
+        : null;
+
+      if (liveBooking && liveBooking.booking_status === 'completed') {
+        writeNumberList(PROMPTED_BOOKINGS_KEY, [...prompted, bId]);
+        openCheckoutReviewModal(liveBooking);
+        break;
+      }
+    }
+  } catch {}
+};
 
 const fetchRoomTypes = async () => {
   try {
@@ -221,37 +278,54 @@ const handleVisibility = () => {
 };
 
 onMounted(() => {
+  if (typeof window !== 'undefined') {
+    lastBookedEmail.value = localStorage.getItem('burgundy_last_booking_email') || '';
+    reviewedBookingIds.value = readNumberList(REVIEWED_BOOKINGS_KEY);
+  }
+
   refreshAll();
+  checkTrackedBookingsForCheckout();
+
   pollTimer = setInterval(() => {
     if (document.visibilityState === 'visible') {
       fetchAvailability();
       fetchReviews();
+      checkTrackedBookingsForCheckout();
     }
   }, 10000);
   document.addEventListener('visibilitychange', handleVisibility);
-
-  // Automatic review pop-up in public view only (once per session)
-  if (typeof window !== 'undefined' && !sessionStorage.getItem('burgundy_review_popup_seen')) {
-    autoReviewTimer = setTimeout(() => {
-      if (!isReservationModalOpen.value && !isAvailabilityModalOpen.value && !isMyBookingsModalOpen.value) {
-        isReviewModalOpen.value = true;
-        sessionStorage.setItem('burgundy_review_popup_seen', '1');
-      }
-    }, 4500);
-  }
 });
 
 onBeforeUnmount(() => {
   if (pollTimer) clearInterval(pollTimer);
-  if (autoReviewTimer) clearTimeout(autoReviewTimer);
   document.removeEventListener('visibilitychange', handleVisibility);
 });
 
+const openCheckoutReviewModal = (booking: any) => {
+  if (!booking) return;
+  const bId = Number(booking.booking_id);
+  if (bId) {
+    const prompted = readNumberList(PROMPTED_BOOKINGS_KEY);
+    writeNumberList(PROMPTED_BOOKINGS_KEY, [...prompted, bId]);
+  }
+  isMyBookingsModalOpen.value = false;
+  isReservationModalOpen.value = false;
+  checkoutReviewBooking.value = booking;
+  isReviewModalOpen.value = true;
+};
+
 const closeReviewModal = () => {
   isReviewModalOpen.value = false;
-  if (typeof window !== 'undefined') {
-    sessionStorage.setItem('burgundy_review_popup_seen', '1');
+  checkoutReviewBooking.value = null;
+};
+
+const handleReviewSubmitted = (bookingId?: number) => {
+  if (bookingId) {
+    const next = Array.from(new Set([...reviewedBookingIds.value, Number(bookingId)]));
+    reviewedBookingIds.value = next;
+    writeNumberList(REVIEWED_BOOKINGS_KEY, next);
   }
+  fetchReviews();
 };
 
 const openReservationModal = (suiteTypeId?: number) => {
@@ -279,8 +353,46 @@ const handleProceedToBook = (suiteTypeId: number, checkIn: string, checkOut: str
   isReservationModalOpen.value = true;
 };
 
-const handleBookingSuccess = () => {
+const handleBookingSuccess = (booking?: any) => {
+  if (booking && typeof window !== 'undefined') {
+    const guestEmail = booking.guest?.email_address || '';
+    if (guestEmail) {
+      lastBookedEmail.value = guestEmail;
+      localStorage.setItem('burgundy_last_booking_email', guestEmail);
+    }
+    try {
+      const raw = localStorage.getItem(ACTIVE_BOOKINGS_KEY);
+      const existing: any[] = raw ? JSON.parse(raw) : [];
+      const filtered = Array.isArray(existing)
+        ? existing.filter((b) => Number(b?.booking_id) !== Number(booking.booking_id))
+        : [];
+      filtered.unshift({
+        booking_id: booking.booking_id,
+        guest: booking.guest,
+        room: booking.room,
+        room_type: booking.room_type,
+      });
+      localStorage.setItem(ACTIVE_BOOKINGS_KEY, JSON.stringify(filtered.slice(0, 10)));
+    } catch {}
+  }
   fetchRoomTypes();
   fetchAvailability();
+};
+
+const handleOpenManageBooking = (guestEmail?: string) => {
+  if (guestEmail) {
+    lastBookedEmail.value = guestEmail;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('burgundy_last_booking_email', guestEmail);
+    }
+  }
+  isReservationModalOpen.value = false;
+  isMyBookingsModalOpen.value = true;
+};
+
+const handleGuestCheckoutComplete = (checkedOutBooking: any) => {
+  fetchRoomTypes();
+  fetchAvailability();
+  openCheckoutReviewModal(checkedOutBooking);
 };
 </script>

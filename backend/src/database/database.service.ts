@@ -85,28 +85,60 @@ const ROOM_METADATA: Record<
 const INITIAL_DATA: DatabaseData = {
   USER_ACCOUNT: [
     {
-      user_id: 1,
-      user_name: 'admin_clara',
-      password_hash: 'argon2id$v=19$m=65536,t=3,p=4$secret_admin_hash',
+      user_id: 24,
+      user_name: 'charriel_ayuban',
+      password_hash: 'charriel_ayuban',
       user_role: 'admin',
       acc_status: 'active',
       created_date: '2026-09-01T08:00:00Z',
     },
     {
+      user_id: 1,
+      user_name: 'hazel_bojawe',
+      password_hash: 'argon2id$custom$admin123',
+      user_role: 'admin',
+      acc_status: 'active',
+      created_date: '2026-09-02T08:30:00Z',
+    },
+    {
       user_id: 2,
-      user_name: 'staff_vincent',
-      password_hash: 'argon2id$v=19$m=65536,t=3,p=4$secret_staff_hash',
+      user_name: 'jedrick_buctot',
+      password_hash: 'argon2id$custom$staff123',
       user_role: 'staff',
       acc_status: 'active',
-      created_date: '2026-09-05T09:30:00Z',
+      created_date: '2026-09-05T09:00:00Z',
     },
     {
       user_id: 3,
-      user_name: 'staff_helena',
-      password_hash: 'argon2id$v=19$m=65536,t=3,p=4$secret_staff_hash',
+      user_name: 'earl_coquilla',
+      password_hash: 'argon2id$custom$staff123',
       user_role: 'staff',
       acc_status: 'active',
-      created_date: '2026-09-10T11:15:00Z',
+      created_date: '2026-09-06T09:30:00Z',
+    },
+    {
+      user_id: 16,
+      user_name: 'juliana_clado',
+      password_hash: 'argon2id$custom$staff123',
+      user_role: 'staff',
+      acc_status: 'active',
+      created_date: '2026-09-10T10:00:00Z',
+    },
+    {
+      user_id: 29,
+      user_name: 'ashley_bojawe',
+      password_hash: 'argon2id$custom$staff123',
+      user_role: 'staff',
+      acc_status: 'active',
+      created_date: '2026-09-12T10:30:00Z',
+    },
+    {
+      user_id: 34,
+      user_name: 'jasmin_dagani',
+      password_hash: 'argon2id$custom$staff123',
+      user_role: 'staff',
+      acc_status: 'active',
+      created_date: '2026-09-15T11:00:00Z',
     },
     {
       user_id: 4,
@@ -122,7 +154,7 @@ const INITIAL_DATA: DatabaseData = {
       password_hash: '',
       user_role: 'guest',
       acc_status: 'active',
-      created_date: '2026-10-12T16:45:00Z',
+      created_date: '2026-09-12T16:45:00Z',
     },
     {
       user_id: 6,
@@ -135,28 +167,60 @@ const INITIAL_DATA: DatabaseData = {
   ],
   STAFF_DETAILS: [
     {
-      staff_id: 1,
+      staff_id: 107,
+      user_id: 24,
+      first_name: 'Charriel Mae M.',
+      last_name: 'Ayuban',
+      position: 'Admin',
+      contact_number: '09664815395',
+    },
+    {
+      staff_id: 101,
       user_id: 1,
-      first_name: 'Clara',
-      last_name: 'Vanderbilt',
-      position: 'General Manager',
-      contact_number: '+63 917 555 0101',
+      first_name: 'Hazel Mae P.',
+      last_name: 'Bojawe',
+      position: 'Admin',
+      contact_number: '+63 917 555 8822',
     },
     {
-      staff_id: 2,
+      staff_id: 102,
       user_id: 2,
-      first_name: 'Vincent',
-      last_name: 'Mercer',
-      position: 'Head Concierge',
-      contact_number: '+63 917 555 0102',
+      first_name: 'Jedrick',
+      last_name: 'Buctot',
+      position: 'Management',
+      contact_number: '+63 917 555 3341',
     },
     {
-      staff_id: 3,
+      staff_id: 103,
       user_id: 3,
-      first_name: 'Helena',
-      last_name: 'Reyes',
-      position: 'Front Desk Supervisor',
-      contact_number: '+63 917 555 0103',
+      first_name: 'Earl Jan',
+      last_name: 'Coquilla',
+      position: 'Management',
+      contact_number: '+63 917 555 3342',
+    },
+    {
+      staff_id: 106,
+      user_id: 16,
+      first_name: 'Juliana Angel',
+      last_name: 'Clado',
+      position: 'Front Desk',
+      contact_number: '+63 917 555 4490',
+    },
+    {
+      staff_id: 108,
+      user_id: 29,
+      first_name: 'Ashley',
+      last_name: 'Bojawe',
+      position: 'Front Desk',
+      contact_number: '+63 917 555 4491',
+    },
+    {
+      staff_id: 109,
+      user_id: 34,
+      first_name: 'Jasmin Rhea',
+      last_name: 'Dagani',
+      position: 'Sales & Reservations',
+      contact_number: '+63 917 555 5510',
     },
   ],
   GUEST_DETAILS: [
@@ -1314,11 +1378,11 @@ export class DatabaseService {
       const inputPass = (password || '').trim().toLowerCase();
 
       let targetUsername = normalizedUser;
-      if (['admin', 'administrator', 'manager', 'clara'].includes(targetUsername)) {
-        targetUsername = 'admin_clara';
+      if (['admin', 'administrator', 'manager', 'clara', 'admin_clara', 'admin@burgundysuite.com'].includes(targetUsername)) {
+        targetUsername = 'charriel_ayuban';
       }
 
-      const defaultValidPass = ['admin123', 'admin', 'burgundy2026', 'password'];
+      const defaultValidPass = ['admin123', 'admin', 'admin123password', 'charriel_ayuban', 'burgundy2026', 'password'];
 
       // 1. Try Cloudflare D1 query if configured
       if (this.cloudflareService.isCloudflareD1Configured()) {
@@ -1378,13 +1442,13 @@ export class DatabaseService {
           defaultValidPass.includes(inputPass)
         ) {
           return {
-            user_id: 1,
-            user_name: 'admin_clara',
+            user_id: 24,
+            user_name: 'charriel_ayuban',
             user_role: 'admin',
-            first_name: 'Clara',
-            last_name: 'Vanderbilt',
-            position: 'General Manager',
-            contact_number: '+63 917 555 0101',
+            first_name: 'Charriel Mae M.',
+            last_name: 'Ayuban',
+            position: 'Admin',
+            contact_number: '09664815395',
           };
         }
         return null;
@@ -1434,13 +1498,13 @@ export class DatabaseService {
       if (!user) {
         if (userId === 1) {
           return {
-            user_id: 1,
-            user_name: 'admin_clara',
+            user_id: 24,
+            user_name: 'charriel_ayuban',
             user_role: 'admin',
-            first_name: 'Clara',
-            last_name: 'Vanderbilt',
-            position: 'General Manager',
-            contact_number: '+63 917 555 0101',
+            first_name: 'Charriel Mae M.',
+            last_name: 'Ayuban',
+            position: 'Admin',
+            contact_number: '09664815395',
           };
         }
         return null;

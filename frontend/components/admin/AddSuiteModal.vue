@@ -367,7 +367,6 @@
               </button>
               <button
                 type="submit"
-                @click="handleSubmit"
                 :disabled="submitting || isUploading"
                 class="px-5 sm:px-6 py-2 rounded-xl bg-[#741B2D] hover:bg-[#5A1C2A] active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
               >
@@ -484,6 +483,79 @@ const handleDrop = (e: DragEvent) => {
   }
 };
 
+const compressImageForUpload = (
+  file: File
+): Promise<{ base64: string; contentType: string; fileName: string }> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      // Keep small GIFs/SVGs as-is so animations/vectors are preserved
+      if (
+        (file.type === 'image/gif' || file.type === 'image/svg+xml') &&
+        file.size <= 2 * 1024 * 1024
+      ) {
+        resolve({
+          base64: dataUrl,
+          contentType: file.type,
+          fileName: file.name,
+        });
+        return;
+      }
+
+      const img = new Image();
+      img.onerror = () => {
+        // Fallback to raw base64 if image under 3MB, else reject cleanly
+        if (file.size <= 3 * 1024 * 1024) {
+          resolve({
+            base64: dataUrl,
+            contentType: file.type || 'image/jpeg',
+            fileName: file.name,
+          });
+        } else {
+          reject(new Error('Unsupported image format. Please choose a JPG, PNG, or WEBP image.'));
+        }
+      };
+      img.onload = () => {
+        const MAX_DIM = 1400;
+        let { width, height } = img;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          const ratio = Math.min(MAX_DIM / width, MAX_DIM / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve({ base64: dataUrl, contentType: file.type || 'image/jpeg', fileName: file.name });
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+        let outType = 'image/webp';
+        let compressedUrl = canvas.toDataURL(outType, 0.82);
+        if (!compressedUrl.startsWith('data:image/webp')) {
+          outType = 'image/jpeg';
+          compressedUrl = canvas.toDataURL(outType, 0.82);
+        }
+        const ext = outType === 'image/webp' ? '.webp' : '.jpg';
+        const baseName = file.name.replace(/\.[^.]+$/, '') || 'suite';
+        resolve({
+          base64: compressedUrl,
+          contentType: outType,
+          fileName: `${baseName}${ext}`,
+        });
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+};
+
 const handleFileUpload = async (file: File) => {
   error.value = null;
   uploadSuccess.value = null;
@@ -493,22 +565,32 @@ const handleFileUpload = async (file: File) => {
     return;
   }
 
+  if (file.size > 15 * 1024 * 1024) {
+    error.value = 'Image exceeds the 15MB maximum size. Please choose a smaller photo.';
+    return;
+  }
+
   uploadedFileName.value = file.name;
   isUploading.value = true;
 
   try {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('folder', 'suites');
+    const prepared = await compressImageForUpload(file);
+    // Show instant preview immediately while uploading
+    imageUrl.value = prepared.base64;
 
     const res = await request<{ success: boolean; data: any; message: string }>('/api/upload', {
       method: 'POST',
-      body: formData,
+      body: JSON.stringify({
+        fileName: prepared.fileName,
+        contentType: prepared.contentType,
+        base64: prepared.base64,
+        folder: 'suites',
+      }),
     });
 
-    if (res.success && res.data) {
+    if (res.success && res.data?.url) {
       imageUrl.value = res.data.url;
-      uploadSuccess.value = `Uploaded to Cloudflare R2: ${res.data.key}`;
+      uploadSuccess.value = `Uploaded to Cloudflare storage: ${res.data.key}`;
     }
   } catch (err) {
     error.value = (err as Error).message;

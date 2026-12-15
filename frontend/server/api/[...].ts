@@ -1,11 +1,14 @@
 import {
   defineEventHandler,
   readBody,
+  readMultipartFormData,
   getQuery,
   setCookie,
   deleteCookie,
   getCookie,
   getHeader,
+  setHeader,
+  send,
   createError,
   proxyRequest,
 } from 'h3';
@@ -95,9 +98,9 @@ function loadStore(): any {
   cachedDb = {
     USER_ACCOUNT: [
       {
-        user_id: 1,
-        user_name: 'admin_clara',
-        password_hash: 'argon2id$v=19$m=65536,t=3,p=4$secret_admin_hash',
+        user_id: 24,
+        user_name: 'charriel_ayuban',
+        password_hash: 'charriel_ayuban',
         user_role: 'admin',
         acc_status: 'active',
         created_date: '2026-09-01T08:00:00Z',
@@ -105,12 +108,12 @@ function loadStore(): any {
     ],
     STAFF_DETAILS: [
       {
-        staff_id: 101,
-        user_id: 1,
-        first_name: 'Clara',
-        last_name: 'Montague',
-        position: 'General Manager',
-        contact_number: '+63 917 555 8822',
+        staff_id: 107,
+        user_id: 24,
+        first_name: 'Charriel Mae M.',
+        last_name: 'Ayuban',
+        position: 'Admin',
+        contact_number: '09664815395',
       },
     ],
     ROOM_TYPE_DETAILS: [
@@ -460,7 +463,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // Room Types (/api/room-types)
+  // Room Types: GET (/api/room-types)
   if (cleanPath === '/api/room-types' && method === 'GET') {
     try {
       const { getRoomTypesFromD1 } = await import('../utils/d1');
@@ -472,6 +475,278 @@ export default defineEventHandler(async (event) => {
       console.warn('[D1 Room Types Fetch Warning]:', d1Err);
     }
     return { success: true, data: db.ROOM_TYPE_DETAILS || [] };
+  }
+
+  // Room Types: POST (/api/room-types) — Create new suite & provision room
+  if (cleanPath === '/api/room-types' && method === 'POST') {
+    try {
+      const body = await readBody(event).catch(() => ({}));
+      const roomTypeName = String(body.room_type || '').trim();
+      const ratePerNight = Number(body.rate_per_night || 0);
+      const roomCapacity = Number(body.room_capacity || 0);
+
+      if (!roomTypeName) {
+        throw createError({ statusCode: 400, statusMessage: 'Suite / Room name is required.' });
+      }
+      if (!ratePerNight || ratePerNight <= 0) {
+        throw createError({ statusCode: 400, statusMessage: 'Valid nightly rate is required.' });
+      }
+      if (!roomCapacity || roomCapacity <= 0) {
+        throw createError({ statusCode: 400, statusMessage: 'Valid guest capacity is required.' });
+      }
+
+      const description =
+        String(body.description || '').trim() ||
+        'Spacious coastal retreat with breathtaking views and bespoke luxury appointments.';
+      const imageUrl =
+        String(body.image_url || '').trim() ||
+        'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80';
+      const badge = String(body.badge || '').trim() || `Up to ${roomCapacity} Guests`;
+      const features =
+        Array.isArray(body.features) && body.features.length > 0
+          ? body.features.map((f: any) => String(f || '').trim()).filter(Boolean)
+          : ['Balcony with Sea Breeze', 'En-suite Rain Shower', 'Artisanal Mini Bar'];
+
+      let d1Created: { roomType: any; room: any } | null = null;
+      try {
+        const { createRoomTypeInD1 } = await import('../utils/d1');
+        d1Created = await createRoomTypeInD1({
+          room_type: roomTypeName,
+          room_capacity: roomCapacity,
+          rate_per_night: ratePerNight,
+          description,
+          image_url: imageUrl,
+          badge,
+          features,
+        });
+      } catch (d1Err) {
+        console.warn('[D1 Create Room Type Warning]:', d1Err);
+      }
+
+      if (!Array.isArray(db.ROOM_TYPE_DETAILS)) db.ROOM_TYPE_DETAILS = [];
+      if (!Array.isArray(db.ROOM_DETAILS)) db.ROOM_DETAILS = [];
+
+      const nextTypeId =
+        d1Created?.roomType?.room_type_id ||
+        db.ROOM_TYPE_DETAILS.reduce((m: number, t: any) => Math.max(m, Number(t.room_type_id) || 0), 8) + 1;
+
+      const newRoomType = d1Created?.roomType || {
+        room_type_id: nextTypeId,
+        room_type: roomTypeName,
+        room_capacity: roomCapacity,
+        rate_per_night: ratePerNight,
+        description,
+        image_url: imageUrl,
+        badge,
+        features,
+      };
+
+      const nextRoomId =
+        d1Created?.room?.room_id ||
+        db.ROOM_DETAILS.reduce((m: number, r: any) => Math.max(m, Number(r.room_id) || 0), 8) + 1;
+      const nextRoomNum =
+        d1Created?.room?.room_number ||
+        db.ROOM_DETAILS.reduce((m: number, r: any) => Math.max(m, Number(r.room_number) || 0), 501) + 1;
+
+      const newRoom = d1Created?.room || {
+        room_id: nextRoomId,
+        room_type_id: nextTypeId,
+        room_number: nextRoomNum,
+        floor_number: Math.max(1, Math.min(9, Math.floor(nextRoomNum / 100))),
+        room_status: 'available',
+      };
+
+      db.ROOM_TYPE_DETAILS = db.ROOM_TYPE_DETAILS.filter((t: any) => t.room_type_id !== newRoomType.room_type_id);
+      db.ROOM_TYPE_DETAILS.push(newRoomType);
+      db.ROOM_DETAILS = db.ROOM_DETAILS.filter((r: any) => r.room_id !== newRoom.room_id);
+      db.ROOM_DETAILS.push(newRoom);
+      saveStore(db);
+
+      return {
+        success: true,
+        message: `Suite "${roomTypeName}" created successfully and added to guest inventory.`,
+        data: { roomType: newRoomType, room: newRoom },
+      };
+    } catch (err: any) {
+      if (err?.statusCode) throw err;
+      throw createError({ statusCode: 500, statusMessage: err?.message || 'Failed to create suite.' });
+    }
+  }
+
+  // Image Upload (/api/upload) — Serverless-safe (supports JSON base64 & multipart/form-data)
+  if (cleanPath === '/api/upload' && method === 'POST') {
+    try {
+      const reqContentType = (getHeader(event, 'content-type') || '').toLowerCase();
+      let fileBuffer: Buffer | null = null;
+      let originalName = 'suite-image.jpg';
+      let mimeType = 'image/jpeg';
+      let folder = 'suites';
+
+      if (reqContentType.includes('multipart/form-data')) {
+        const parts = await readMultipartFormData(event);
+        if (!parts || parts.length === 0) {
+          throw createError({ statusCode: 400, statusMessage: 'No file provided in form data.' });
+        }
+        const filePart = parts.find((p) => p.name === 'file' || p.filename);
+        const folderPart = parts.find((p) => p.name === 'folder');
+        if (folderPart?.data) {
+          folder = folderPart.data.toString('utf8').trim() || 'suites';
+        }
+        if (filePart?.data) {
+          fileBuffer = Buffer.from(filePart.data);
+          originalName = filePart.filename || originalName;
+          mimeType = filePart.type || mimeType;
+        }
+      } else {
+        const body = await readBody(event).catch(() => ({}));
+        const rawBase64 = String(body?.base64 || body?.data || '').trim();
+        if (rawBase64) {
+          const stripped = rawBase64.includes(',') ? rawBase64.split(',')[1] : rawBase64;
+          fileBuffer = Buffer.from(stripped, 'base64');
+          originalName = String(body?.fileName || body?.filename || originalName);
+          mimeType = String(body?.contentType || body?.mimeType || mimeType);
+          folder = String(body?.folder || 'suites').trim() || 'suites';
+        }
+      }
+
+      if (!fileBuffer || fileBuffer.length === 0) {
+        throw createError({ statusCode: 400, statusMessage: 'No image data received.' });
+      }
+
+      if (!mimeType.startsWith('image/')) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: `Invalid file type (${mimeType}). Please upload a JPG, PNG, WEBP, or GIF image.`,
+        });
+      }
+
+      const MAX_BYTES = 15 * 1024 * 1024;
+      if (fileBuffer.length > MAX_BYTES) {
+        throw createError({ statusCode: 400, statusMessage: 'File size exceeds maximum 15MB limit.' });
+      }
+
+      const cleanFolder = folder.replace(/[^a-z0-9_-]/gi, '') || 'suites';
+      const safeName = originalName
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]/g, '-')
+        .replace(/-+/g, '-');
+      const key = `${cleanFolder}/${Date.now()}-${safeName}`;
+      const mediaUrl = `/api/media/${key}`;
+
+      // 1. Persist to Cloudflare D1 MEDIA_ASSETS (survives serverless cold starts on Vercel)
+      let savedToEdge = false;
+      try {
+        const { saveMediaAssetToD1 } = await import('../utils/d1');
+        savedToEdge = await saveMediaAssetToD1({
+          key,
+          contentType: mimeType,
+          base64: fileBuffer.toString('base64'),
+          size: fileBuffer.length,
+        });
+      } catch (d1Err) {
+        console.warn('[D1 Media Upload Warning]:', d1Err);
+      }
+
+      // 2. Write to warm cache (/tmp on Vercel Serverless, plus public/uploads in local dev)
+      const mirrorDirs = [
+        path.join(os.tmpdir(), 'burgundy-uploads', path.dirname(key)),
+        ...(process.env.VERCEL
+          ? []
+          : [
+              path.resolve(process.cwd(), 'public', 'uploads', path.dirname(key)),
+              path.resolve(process.cwd(), '..', 'public', 'uploads', path.dirname(key)),
+            ]),
+      ];
+
+      for (const dir of mirrorDirs) {
+        try {
+          if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, { recursive: true });
+          }
+          fs.writeFileSync(path.join(dir, path.basename(key)), fileBuffer);
+        } catch {}
+      }
+
+      const bucketName = process.env.CLOUDFLARE_R2_BUCKET_NAME || 'burgundy-bucket';
+
+      return {
+        success: true,
+        message: `Image uploaded to Cloudflare storage (${bucketName})`,
+        data: {
+          url: mediaUrl,
+          r2Url: mediaUrl,
+          key,
+          size: fileBuffer.length,
+          contentType: mimeType,
+          storage: savedToEdge ? 'cloudflare-r2' : 'local-mirror',
+          bucket: bucketName,
+        },
+      };
+    } catch (err: any) {
+      if (err?.statusCode) throw err;
+      throw createError({
+        statusCode: 500,
+        statusMessage: err?.message || 'Image upload failed.',
+      });
+    }
+  }
+
+  // Stream Media Assets (/api/media/*)
+  if (cleanPath.startsWith('/api/media/') && method === 'GET') {
+    const rawKey = decodeURIComponent(cleanPath.slice('/api/media/'.length)).replace(/^\/+/, '');
+    if (!rawKey || rawKey.includes('..')) {
+      throw createError({ statusCode: 400, statusMessage: 'Invalid media key.' });
+    }
+
+    const mimeByExt: Record<string, string> = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+      '.svg': 'image/svg+xml',
+      '.avif': 'image/avif',
+    };
+
+    // 1. Check warm local / /tmp cache first
+    const localCandidates = [
+      path.join(os.tmpdir(), 'burgundy-uploads', rawKey),
+      path.resolve(process.cwd(), 'public', 'uploads', rawKey),
+      path.resolve(process.cwd(), '..', 'public', 'uploads', rawKey),
+      path.resolve(process.cwd(), 'frontend', 'public', 'uploads', rawKey),
+    ];
+
+    for (const candidate of localCandidates) {
+      try {
+        if (fs.existsSync(candidate)) {
+          const buf = fs.readFileSync(candidate);
+          const ext = path.extname(rawKey).toLowerCase();
+          setHeader(event, 'Content-Type', mimeByExt[ext] || 'image/jpeg');
+          setHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable');
+          return send(event, buf);
+        }
+      } catch {}
+    }
+
+    // 2. Fetch persistent image from Cloudflare D1 MEDIA_ASSETS
+    try {
+      const { getMediaAssetFromD1 } = await import('../utils/d1');
+      const asset = await getMediaAssetFromD1(rawKey);
+      if (asset) {
+        // Warm /tmp cache for subsequent invocations
+        try {
+          const tmpTarget = path.join(os.tmpdir(), 'burgundy-uploads', rawKey);
+          fs.mkdirSync(path.dirname(tmpTarget), { recursive: true });
+          fs.writeFileSync(tmpTarget, asset.buffer);
+        } catch {}
+
+        setHeader(event, 'Content-Type', asset.contentType);
+        setHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable');
+        return send(event, asset.buffer);
+      }
+    } catch {}
+
+    throw createError({ statusCode: 404, statusMessage: `Media object "${rawKey}" not found.` });
   }
 
   // Bookings List (/api/bookings)

@@ -59,7 +59,7 @@
               type="text"
               required
               v-model="username"
-              placeholder="e.g. staff_vincent"
+              placeholder="e.g. juliana_clado"
               class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#170D11] border border-white/15 text-white placeholder:text-white/30 text-sm focus:outline-none focus:border-zinc-400 transition-colors"
             />
           </div>
@@ -134,7 +134,7 @@ const loading = ref(false);
 const error = ref<string | null>(null);
 
 const fillDemoCredentials = () => {
-  username.value = 'staff_vincent';
+  username.value = 'juliana_clado';
   password.value = 'staff123';
   error.value = null;
 };

@@ -1,13 +1,12 @@
 <template>
-  <div>
-    <header
-      :class="[
-        'sticky top-0 z-40 w-full transition-colors',
-        isAdmin
-          ? 'bg-white border-b border-slate-200 shadow-xs'
-          : 'bg-[#381018]/95 backdrop-blur-md border-b border-[#5A1C2A]/60 shadow-lg',
-      ]"
-    >
+  <header
+    :class="[
+      'sticky top-0 z-40 w-full shrink-0 transition-colors',
+      isAdmin
+        ? 'bg-white border-b border-slate-200 shadow-xs'
+        : 'bg-[#381018]/95 backdrop-blur-md border-b border-[#5A1C2A]/60 shadow-lg',
+    ]"
+  >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         <!-- Brand Logo & Title -->
         <NuxtLink to="/" class="flex items-center gap-2.5 sm:gap-3.5 group">
@@ -228,7 +227,6 @@
         </div>
       </div>
     </Teleport>
-  </div>
 </template>
 
 <script setup lang="ts">

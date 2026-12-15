@@ -3,9 +3,13 @@
 
 -- 1. Insert USER_ACCOUNT
 INSERT INTO USER_ACCOUNT (user_id, user_name, password_hash, user_role, acc_status, created_date) VALUES
-(1, 'admin_clara', '$2a$12$e9qO9W5n2hW6GZ9VwO9L8OBG.bJ3c7r3h1k9vEwJ3lA8w1m2a3b4c', 'admin', 'active', '2026-09-01 08:00:00'),
-(2, 'staff_vincent', '$2a$12$e9qO9W5n2hW6GZ9VwO9L8OBG.bJ3c7r3h1k9vEwJ3lA8w1m2a3b4c', 'staff', 'active', '2026-09-05 09:30:00'),
-(3, 'staff_helena', '$2a$12$e9qO9W5n2hW6GZ9VwO9L8OBG.bJ3c7r3h1k9vEwJ3lA8w1m2a3b4c', 'staff', 'active', '2026-09-10 11:15:00'),
+(24, 'charriel_ayuban', 'charriel_ayuban', 'admin', 'active', '2026-09-01 08:00:00'),
+(1, 'hazel_bojawe', 'admin123', 'admin', 'active', '2026-09-02 08:30:00'),
+(2, 'jedrick_buctot', 'staff123', 'staff', 'active', '2026-09-05 09:00:00'),
+(3, 'earl_coquilla', 'staff123', 'staff', 'active', '2026-09-06 09:30:00'),
+(16, 'juliana_clado', 'staff123', 'staff', 'active', '2026-09-10 10:00:00'),
+(29, 'ashley_bojawe', 'staff123', 'staff', 'active', '2026-09-12 10:30:00'),
+(34, 'jasmin_dagani', 'staff123', 'staff', 'active', '2026-09-15 11:00:00'),
 (4, 'guest_julian', '$2a$12$e9qO9W5n2hW6GZ9VwO9L8OBG.bJ3c7r3h1k9vEwJ3lA8w1m2a3b4c', 'guest', 'active', '2026-10-01 14:20:00'),
 (5, 'guest_eleanor', '$2a$12$e9qO9W5n2hW6GZ9VwO9L8OBG.bJ3c7r3h1k9vEwJ3lA8w1m2a3b4c', 'guest', 'active', '2026-10-03 16:45:00'),
 (6, 'guest_marcus', '$2a$12$e9qO9W5n2hW6GZ9VwO9L8OBG.bJ3c7r3h1k9vEwJ3lA8w1m2a3b4c', 'guest', 'active', '2026-10-05 10:10:00'),
@@ -13,9 +17,13 @@ INSERT INTO USER_ACCOUNT (user_id, user_name, password_hash, user_role, acc_stat
 
 -- 2. Insert STAFF_DETAILS
 INSERT INTO STAFF_DETAILS (staff_id, user_id, first_name, last_name, position, contact_number) VALUES
-(101, 1, 'Clara', 'Montague', 'General Manager', '+63 917 555 8822'),
-(102, 2, 'Vincent', 'Moreau', 'Head Concierge', '+63 917 555 3341'),
-(103, 3, 'Helena', 'Reyes', 'Front Desk Lead', '+63 917 555 4490');
+(107, 24, 'Charriel Mae M.', 'Ayuban', 'Admin', '09664815395'),
+(101, 1, 'Hazel Mae P.', 'Bojawe', 'Admin', '+63 917 555 8822'),
+(102, 2, 'Jedrick', 'Buctot', 'Management', '+63 917 555 3341'),
+(103, 3, 'Earl Jan', 'Coquilla', 'Management', '+63 917 555 3342'),
+(106, 16, 'Juliana Angel', 'Clado', 'Front Desk', '+63 917 555 4490'),
+(108, 29, 'Ashley', 'Bojawe', 'Front Desk', '+63 917 555 4491'),
+(109, 34, 'Jasmin Rhea', 'Dagani', 'Sales & Reservations', '+63 917 555 5510');
 
 -- 3. Insert GUEST_DETAILS
 INSERT INTO GUEST_DETAILS (user_id, first_name, last_name, birth_date, nationality, civil_status, contact_number, email_address, address) VALUES

@@ -1,9 +1,9 @@
 <template>
   <section id="haven" class="py-24 bg-[#FBF5F5] text-[#1C1917] relative overflow-hidden scroll-mt-20 transition-all duration-500">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center">
         <!-- Left Column: Editorial & Story -->
-        <div class="lg:col-span-5 flex flex-col items-start">
+        <div class="md:col-span-5 lg:col-span-5 flex flex-col items-start">
           <!-- Location Pill -->
           <div
             class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#5A1C2A]/10 border border-[#5A1C2A]/20 text-[#5A1C2A] text-xs font-bold tracking-widest uppercase mb-6"
@@ -58,78 +58,39 @@
           </div>
         </div>
 
-        <!-- Right Column: Staggered Bento Masonry -->
-        <div class="lg:col-span-7 relative">
-          <div class="grid grid-cols-2 gap-4 sm:gap-5 items-start">
-            <div class="flex flex-col gap-4 sm:gap-5">
-              <div
-                class="relative rounded-3xl overflow-hidden aspect-[4/5] shadow-md hover:shadow-xl transition-all duration-500 group bg-[#2B0E14]"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=900&q=85"
-                  alt="Velvet Lotus Spa Towel and Amenities"
-                  class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div
-                  class="absolute inset-0 bg-gradient-to-t from-[#2B0E14]/30 via-transparent to-transparent pointer-events-none"
-                />
-              </div>
+        <!-- Right Column: Interactive Carousel Positioned on the Right Side -->
+        <div class="md:col-span-7 lg:col-span-7 flex flex-col items-center md:items-end justify-center px-11 sm:px-13">
+          <div class="w-full max-w-[20rem] sm:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto md:ml-auto md:mr-0">
+            <Carousel @init-api="setApi" class="w-full">
+              <CarouselContent>
+                <CarouselItem v-for="(slide, index) in havenSlides" :key="index">
+                  <div
+                    class="m-1 rounded-3xl border border-[#5A1C2A]/15 bg-white p-3 sm:p-4 shadow-md transition-all duration-300 hover:bg-gray-200 hover:border-gray-300 hover:-translate-y-1 hover:shadow-xl"
+                  >
+                    <div class="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl">
+                      <img
+                        :src="slide.src"
+                        :alt="slide.alt"
+                        class="w-full h-full object-cover"
+                      />
+                      <div
+                        class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"
+                      />
+                      <span
+                        class="absolute bottom-3.5 left-3.5 right-3.5 text-xs sm:text-sm font-serif font-medium text-white/95 tracking-wide drop-shadow"
+                      >
+                        {{ slide.alt }}
+                      </span>
+                    </div>
+                  </div>
+                </CarouselItem>
+              </CarouselContent>
+              <CarouselPrevious />
+              <CarouselNext />
+            </Carousel>
 
-              <div
-                class="relative rounded-3xl overflow-hidden aspect-[4/3] shadow-md hover:shadow-xl transition-all duration-500 group bg-[#2B0E14]"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=900&q=85"
-                  alt="Resort Pool at Twilight"
-                  class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div
-                  class="absolute inset-0 bg-gradient-to-t from-[#2B0E14]/30 via-transparent to-transparent pointer-events-none"
-                />
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-4 sm:gap-5">
-              <div
-                class="relative rounded-3xl overflow-hidden aspect-[4/3] shadow-md hover:shadow-xl transition-all duration-500 group bg-[#2B0E14]"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=900&q=85"
-                  alt="Plush Suite Bedroom with Balcony View"
-                  class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div
-                  class="absolute inset-0 bg-gradient-to-t from-[#2B0E14]/30 via-transparent to-transparent pointer-events-none"
-                />
-              </div>
-
-              <div
-                class="relative rounded-3xl overflow-hidden aspect-[4/5] shadow-md hover:shadow-xl transition-all duration-500 group bg-[#2B0E14]"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85"
-                  alt="Modern Sunlit Villa Pavilion"
-                  class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div
-                  class="absolute inset-0 bg-gradient-to-t from-[#2B0E14]/30 via-transparent to-transparent pointer-events-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- Floating 5.0 Award Badge -->
-          <div
-            class="absolute -bottom-5 left-6 sm:left-10 bg-[#2B0E14] border border-[#E5C378]/40 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3.5 z-10 backdrop-blur-md"
-          >
-            <span class="font-serif text-2xl font-bold text-[#E5C378] tracking-tight">5.0</span>
-            <div class="flex flex-col">
-              <div class="flex items-center gap-1 text-[#E5C378]">
-                <Star v-for="i in 5" :key="i" class="w-3.5 h-3.5 fill-[#E5C378]" />
-              </div>
-              <span class="text-[11px] font-semibold text-white/95 tracking-wide mt-0.5">
-                World Luxury Hotel Award Winner
-              </span>
+            <div class="py-2.5 text-center text-sm font-medium text-[#5C4047]">
+              Slide {{ current }} of {{ count }}
             </div>
           </div>
         </div>
@@ -139,5 +100,50 @@
 </template>
 
 <script setup lang="ts">
-import { Plane, Waves, BellRing, Star, MapPin } from 'lucide-vue-next';
+import { ref, watch } from 'vue';
+import { Plane, Waves, BellRing, MapPin } from 'lucide-vue-next';
+import Carousel from './ui/carousel/Carousel.vue';
+import CarouselContent from './ui/carousel/CarouselContent.vue';
+import CarouselItem from './ui/carousel/CarouselItem.vue';
+import CarouselPrevious from './ui/carousel/CarouselPrevious.vue';
+import CarouselNext from './ui/carousel/CarouselNext.vue';
+import type { CarouselApi } from './ui/carousel/types';
+
+const havenSlides = [
+  {
+    src: '/haven/haven-1.jpg?v=2',
+    alt: 'Grand Family Lounge & Loft Suite',
+  },
+  {
+    src: '/haven/haven-2.jpg',
+    alt: 'Warm Spa Vanity & Bath Sanctuary',
+  },
+  {
+    src: '/haven/haven-3.jpg',
+    alt: 'Complimentary Tea & Refreshment Bar',
+  },
+  {
+    src: '/haven/haven-4.jpg',
+    alt: 'Oceanfront Canopy Suite at Sunset',
+  },
+];
+
+const api = ref<CarouselApi>();
+const current = ref(1);
+const count = ref(havenSlides.length);
+
+const setApi = (val: CarouselApi) => {
+  api.value = val;
+};
+
+watch(api, (carouselApi) => {
+  if (!carouselApi) return;
+
+  count.value = carouselApi.scrollSnapList().length;
+  current.value = carouselApi.selectedScrollSnap() + 1;
+
+  carouselApi.on('select', () => {
+    current.value = carouselApi.selectedScrollSnap() + 1;
+  });
+});
 </script>

@@ -414,7 +414,14 @@
             </div>
           </div>
 
-          <div class="pt-4">
+          <div class="pt-4 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              @click="$emit('manage-booking', email)"
+              class="px-6 py-3 rounded-full bg-[#381018] border border-[#E5C378]/50 text-[#E5C378] text-xs font-bold uppercase tracking-wider hover:bg-[#5A1C2A] transition-colors cursor-pointer"
+            >
+              Manage / Check Out Stay
+            </button>
             <button
               type="button"
               @click="$emit('close')"
@@ -463,6 +470,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'booking-success', booking: any): void;
+  (e: 'manage-booking', email: string): void;
 }>();
 
 const { request } = useApi();

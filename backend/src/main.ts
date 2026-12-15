@@ -37,9 +37,14 @@ async function bootstrap(): Promise<any> {
 
   app.setGlobalPrefix('api');
 
-  const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 4000;
-  await app.listen(port, '0.0.0.0');
-  logger.log(`Burgundy Suite & Resort NestJS API running on: http://0.0.0.0:${port}/api`);
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    await app.init();
+    logger.log('Burgundy Suite & Resort NestJS API initialized in serverless mode');
+  } else {
+    const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 4000;
+    await app.listen(port, '0.0.0.0');
+    logger.log(`Burgundy Suite & Resort NestJS API running on: http://0.0.0.0:${port}/api`);
+  }
 
   isInitialized = true;
   return server;

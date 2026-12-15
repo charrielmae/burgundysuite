@@ -32,7 +32,10 @@
             <img
               :src="amenity.image"
               :alt="amenity.title"
-              class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              :class="[
+                'w-full h-full object-cover transition-transform duration-700 group-hover:scale-105',
+                amenity.imagePosition || 'object-center',
+              ]"
             />
             <div class="absolute inset-0 bg-gradient-to-t from-[#381018] via-transparent to-transparent" />
             <div
@@ -95,38 +98,41 @@
 </template>
 
 <script setup lang="ts">
-import { Sparkles, Utensils, Waves, Wine, Compass, ShieldCheck } from 'lucide-vue-next';
+import { Sparkles, Coffee, Waves, Wine, Compass, ShieldCheck } from 'lucide-vue-next';
 
 const AMENITIES = [
   {
     id: 'spa',
-    title: 'The Velvet Lotus Spa',
-    subtitle: 'Holistic Body & Spirit Rejuvenation',
+    title: 'Artisan Spa & Bath Sanctuary',
+    subtitle: 'Bespoke Bath & Botanical Rituals',
     description:
-      'Immerse in bespoke hydrotherapy rituals, organic botanical massages, and private Himalayan salt steam rooms overlooking the coastline.',
+      'Unwind in warm timber-and-stone bath sanctuaries featuring sculpted vessel basins, organic botanical elixirs, fresh floral arrangements, and plush spa linens.',
     icon: Sparkles,
-    image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80',
-    tags: ['Hydrotherapy', 'Herbal Elixirs', 'Private Cabanas'],
+    image: '/haven/haven-2.jpg',
+    imagePosition: 'object-center',
+    tags: ['Botanical Elixirs', 'Sculpted Bath Vanity', 'Plush Spa Linens'],
   },
   {
-    id: 'dining',
-    title: 'Aura Fine Dining',
-    subtitle: 'Gastronomy by the Emerald Sea',
+    id: 'refreshments',
+    title: 'In-Suite Tea & Coffee Bar',
+    subtitle: 'Complimentary Suite Refreshments',
     description:
-      'Michelin-inspired artisanal seafood, grass-fed cuts, and sommelier-curated grand cru vintages served on an open-air cliffside pavilion.',
-    icon: Utensils,
-    image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
-    tags: ['Sommelier Cellar', 'Ocean Sunset Seating', 'Bespoke Degustation'],
+      'Savor quiet mornings and evening wind-downs with a complimentary marble-top hospitality tray stocked with fine teas, aromatic coffee, and chilled spring water.',
+    icon: Coffee,
+    image: '/haven/haven-3.jpg',
+    imagePosition: 'object-[50%_60%]',
+    tags: ['Fine Tea Selection', 'In-Suite Brew Bar', 'Complimentary Water'],
   },
   {
-    id: 'pool',
-    title: 'Ocean Infinity Pool',
-    subtitle: 'Cliffside Horizon Immersion',
+    id: 'terrace',
+    title: 'Oceanfront Canopy Terrace',
+    subtitle: 'Private Sunset Deck & Lagoon View',
     description:
-      'A heated saltwater architectural marvel that visually dissolves into the azure waves of Emerald Bay with private sunken sunbeds.',
+      'Step directly from sheer-draped canopy bedding onto your private timber terrace, where woven loungers frame uninterrupted golden sunsets across Emerald Bay.',
     icon: Waves,
-    image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80',
-    tags: ['Heated Saltwater', 'Sunken Lounges', 'Swim-up Bar'],
+    image: '/haven/haven-4.jpg',
+    imagePosition: 'object-center',
+    tags: ['Private Sunset Deck', 'Canopy Sanctuary', 'Lagoon Horizon'],
   },
 ];
 </script>

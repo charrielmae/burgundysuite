@@ -2,7 +2,7 @@
   <Teleport to="body">
     <Transition name="modal-backdrop">
       <div
-        v-if="isOpen"
+        v-if="isOpen && booking"
         @click.self="$emit('close')"
         class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-black/75 backdrop-blur-md"
       >
@@ -17,10 +17,10 @@
               </div>
               <div>
                 <h3 class="font-serif text-lg font-bold text-white tracking-wide">
-                  Share Your Experience
+                  Thank You for Staying With Us
                 </h3>
                 <p class="text-[11px] text-[#E5C378] tracking-wider uppercase font-semibold">
-                  Rooms & Hospitality Feedback
+                  Check-Out Feedback • #BSR-2026-{{ booking.booking_id }}
                 </p>
               </div>
             </div>
@@ -55,6 +55,17 @@
                 {{ submitError }}
               </div>
 
+              <div class="p-3.5 rounded-2xl bg-[#240A10] border border-[#5A1C2A] flex items-center justify-between text-xs">
+                <div>
+                  <span class="text-[10px] uppercase tracking-wider text-white/50 block">Checked-Out Guest</span>
+                  <span class="font-semibold text-white">{{ form.guest_name }}</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-[10px] uppercase tracking-wider text-white/50 block">Suite</span>
+                  <span class="font-semibold text-[#E5C378]">{{ suiteLabel }}</span>
+                </div>
+              </div>
+
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label class="block text-[10px] font-bold uppercase tracking-wider text-[#E5C378] mb-1">Your Name</label>
@@ -62,34 +73,9 @@
                     v-model="form.guest_name"
                     type="text"
                     required
-                    placeholder="e.g. Sophia Alcaraz"
+                    placeholder="Your full name"
                     class="w-full px-3.5 py-2 rounded-xl bg-[#240A10] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378]"
                   />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-bold uppercase tracking-wider text-[#E5C378] mb-1">Email Address</label>
-                  <input
-                    v-model="form.guest_email"
-                    type="email"
-                    required
-                    placeholder="sophia@example.com"
-                    class="w-full px-3.5 py-2 rounded-xl bg-[#240A10] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378]"
-                  />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label class="block text-[10px] font-bold uppercase tracking-wider text-[#E5C378] mb-1">Suite / Room</label>
-                  <select
-                    v-model="form.room_type_id"
-                    class="w-full px-3.5 py-2 rounded-xl bg-[#240A10] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378]"
-                  >
-                    <option :value="null">General Resort Service</option>
-                    <option v-for="rt in roomTypes" :key="rt.room_type_id" :value="rt.room_type_id">
-                      {{ rt.room_type }}
-                    </option>
-                  </select>
                 </div>
                 <div>
                   <label class="block text-[10px] font-bold uppercase tracking-wider text-[#E5C378] mb-1">Focus</label>
@@ -152,7 +138,7 @@
                   v-model="form.comment"
                   rows="3"
                   required
-                  placeholder="How was your stay, room comfort, or our concierge service?"
+                  placeholder="How was your stay, room comfort, and our concierge hospitality?"
                   class="w-full px-3.5 py-2.5 rounded-xl bg-[#240A10] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378]"
                 />
               </div>
@@ -163,7 +149,7 @@
                   @click="$emit('close')"
                   class="text-xs text-white/60 hover:text-white transition-colors cursor-pointer"
                 >
-                  Maybe Later
+                  Skip Feedback
                 </button>
                 <button
                   type="submit"
@@ -182,18 +168,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { ref, reactive, watch, computed } from 'vue';
 import { X, Star, MessageSquareHeart } from 'lucide-vue-next';
 import { useApi } from '../composables/useApi';
 
-defineProps<{
+const props = defineProps<{
   isOpen: boolean;
   roomTypes: any[];
+  booking?: any | null;
 }>();
 
 const emit = defineEmits<{
   (e: 'close'): void;
-  (e: 'review-submitted'): void;
+  (e: 'review-submitted', bookingId?: number): void;
 }>();
 
 const { request } = useApi();
@@ -202,6 +189,7 @@ const submitSuccess = ref<string | null>(null);
 const submitError = ref<string | null>(null);
 
 const form = reactive({
+  booking_id: null as number | null,
   guest_name: '',
   guest_email: '',
   room_type_id: null as number | null,
@@ -210,6 +198,33 @@ const form = reactive({
   service_rating: 5,
   comment: '',
 });
+
+const suiteLabel = computed(() => {
+  if (props.booking?.room_type?.room_type) return props.booking.room_type.room_type;
+  const match = props.roomTypes.find((r) => Number(r.room_type_id) === Number(form.room_type_id));
+  return match?.room_type || 'Luxury Suite';
+});
+
+watch(
+  () => [props.isOpen, props.booking],
+  ([open, b]) => {
+    if (open && b) {
+      submitSuccess.value = null;
+      submitError.value = null;
+      form.booking_id = Number(b.booking_id) || null;
+      const fullName = `${b.guest?.first_name || ''} ${b.guest?.last_name || ''}`.trim();
+      form.guest_name = fullName || b.guest_name || 'Guest';
+      form.guest_email = b.guest?.email_address || b.guest_email || 'guest@burgundysuite.com';
+      form.room_type_id =
+        Number(b.room_type?.room_type_id || b.room?.room_type_id || b.room_type_id) || null;
+      form.target_type = 'both';
+      form.room_rating = 5;
+      form.service_rating = 5;
+      form.comment = '';
+    }
+  },
+  { immediate: true }
+);
 
 const handleSubmit = async () => {
   submitting.value = true;
@@ -222,9 +237,9 @@ const handleSubmit = async () => {
       body: JSON.stringify(form),
     });
     if (res.success) {
-      submitSuccess.value = res.message || 'Thank you! Your review is now live.';
+      submitSuccess.value = res.message || 'Thank you! Your post-stay review is now live.';
       form.comment = '';
-      emit('review-submitted');
+      emit('review-submitted', form.booking_id ?? undefined);
     }
   } catch (err: any) {
     submitError.value = err?.message || 'Could not submit review. Please try again.';

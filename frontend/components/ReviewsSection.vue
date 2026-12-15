@@ -11,7 +11,7 @@
             Reviews & Service Feedback
           </h2>
           <p class="text-sm text-white/70 max-w-2xl">
-            Verified impressions of our suites and hospitality, or share your own experience with our rooms and resort service.
+            Verified impressions from guests who have stayed and checked out of our suites and resort sanctuary.
           </p>
         </div>
 
@@ -27,15 +27,6 @@
               <span class="font-bold text-emerald-300 text-sm">{{ summary.average_service || '5.0' }} ★</span>
             </div>
           </div>
-
-          <button
-            type="button"
-            @click="$emit('open-review-modal')"
-            class="px-5 py-3 rounded-full text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-[#D4AF37] to-[#E5C378] text-[#2B0E14] hover:shadow-[0_0_20px_rgba(212,175,55,0.4)] transition-all cursor-pointer flex items-center gap-2"
-          >
-            <MessageSquarePlus class="w-4 h-4" />
-            <span>Write a Review</span>
-          </button>
         </div>
       </div>
 
@@ -139,7 +130,6 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { MessageSquarePlus } from 'lucide-vue-next';
 import Card from './ui/Card.vue';
 import Marquee from './ui/Marquee.vue';
 
@@ -165,44 +155,71 @@ const displayReviews = computed(() => {
   const fallback = [
     {
       review_id: 901,
-      guest_name: 'Marcus Sterling',
+      guest_name: 'Jobert Jan Bautista',
       room_type: 'Presidential Suite',
       room_rating: 5,
       service_rating: 5,
       overall_rating: 5,
-      comment: 'The Presidential Suite plunge pool overlooking the sunset was extraordinary, and concierge anticipated every request.',
+      comment: 'The Presidential Suite plunge pool overlooking the sunset was extraordinary, and the concierge team anticipated every single request.',
     },
     {
       review_id: 902,
-      guest_name: 'Isabella Montenegro',
+      guest_name: 'John Paul Quedit',
       room_type: 'Deluxe Suite',
       room_rating: 5,
       service_rating: 5,
       overall_rating: 5,
-      comment: 'Spotless Deluxe Suite with crisp ocean-breeze linens and seamless front-desk check-in. Truly world-class hospitality.',
+      comment: 'Spotless Deluxe Suite with crisp ocean-breeze linens and seamless front-desk check-in. Truly world-class coastal hospitality.',
     },
     {
       review_id: 903,
-      guest_name: 'David Chen',
+      guest_name: 'Jonard Sabsalon',
       room_type: 'Executive King',
-      room_rating: 4,
+      room_rating: 5,
       service_rating: 5,
       overall_rating: 5,
-      comment: 'Executive King workspace and fiber internet were rock-solid, and room service arrived in under 15 minutes.',
+      comment: 'The Executive King workspace and fiber internet were rock-solid, and evening room service arrived warm in under fifteen minutes.',
     },
     {
       review_id: 904,
-      guest_name: 'Elena Vance',
+      guest_name: 'Nash Rada',
       room_type: 'Penthouse Haven',
       room_rating: 5,
       service_rating: 5,
       overall_rating: 5,
-      comment: 'Panoramic views from the Penthouse Haven and private butler dining made our anniversary unforgettable.',
+      comment: 'Panoramic 360-degree views from the Penthouse Haven and private elevator access made our weekend getaway unforgettable.',
+    },
+    {
+      review_id: 905,
+      guest_name: 'Ian Glenn Curilan',
+      room_type: 'Oceanview Sunset Villa',
+      room_rating: 5,
+      service_rating: 5,
+      overall_rating: 5,
+      comment: '11/10 experience from arrival to checkout. The Oceanview Sunset Villa deck and 24/7 butler service exceeded every expectation.',
+    },
+    {
+      review_id: 906,
+      guest_name: 'Kris Aquino',
+      room_type: 'Royal Emerald Penthouse',
+      room_rating: 5,
+      service_rating: 5,
+      overall_rating: 5,
+      comment: 'Impeccable attention to detail—fresh blooms, bespoke dining, and absolute privacy at the Royal Emerald Penthouse. Fabulous service!',
+    },
+    {
+      review_id: 907,
+      guest_name: 'Daniel Padilla',
+      room_type: 'Family Suite',
+      room_rating: 5,
+      service_rating: 5,
+      overall_rating: 5,
+      comment: 'Spacious Family Suite with breathtaking sea views and the most welcoming staff. Easily one of the finest resort stays we have had.',
     },
   ];
   const merged = [...props.reviews];
   for (const item of fallback) {
-    if (merged.length >= 4) break;
+    if (merged.length >= 7) break;
     if (!merged.some((r) => r.guest_name === item.guest_name)) {
       merged.push(item);
     }

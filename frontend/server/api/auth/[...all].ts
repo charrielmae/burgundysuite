@@ -62,12 +62,12 @@ export default defineEventHandler(async (event) => {
         const role = u.role || 'admin';
         assertPortalRole(role);
 
-        let resolvedUserId = 1;
+        let resolvedUserId = 24;
         let resolvedUserName = u.name || rawIdentifier;
-        let resolvedFirstName = u.name?.split(' ')[0] || 'Clara';
-        let resolvedLastName = u.name?.split(' ').slice(1).join(' ') || 'Montague';
-        let resolvedPosition = u.position || 'General Manager';
-        let resolvedContact = '+63 917 555 8822';
+        let resolvedFirstName = u.name?.split(' ')[0] || 'Charriel Mae M.';
+        let resolvedLastName = u.name?.split(' ').slice(1).join(' ') || 'Ayuban';
+        let resolvedPosition = u.position || 'Admin';
+        let resolvedContact = '09664815395';
 
         try {
           const { findUserInD1 } = await import('~/server/utils/d1');
@@ -266,24 +266,26 @@ export default defineEventHandler(async (event) => {
 
     // D. Check default demo executive & staff credentials
     const isMaster =
-      ['admin_clara', 'admin', 'administrator', 'manager', 'clara', 'admin@burgundysuite.com', 'admin_clara@burgundysuite.com'].includes(rawIdentifier.toLowerCase()) &&
-      ['admin123', 'admin', 'admin123password', 'burgundy2026', 'password'].includes(password);
+      ['charriel_ayuban', 'hazel_bojawe', 'admin_clara', 'admin', 'administrator', 'manager', 'admin@burgundysuite.com', 'charriel_ayuban@burgundysuite.com', 'hazel_bojawe@burgundysuite.com'].includes(rawIdentifier.toLowerCase()) &&
+      ['admin123', 'admin', 'admin123password', 'charriel_ayuban', 'hazel_bojawe', 'burgundy2026', 'password'].includes(password);
 
     if (isMaster) {
       assertPortalRole('admin');
+      const isHazel = rawIdentifier.toLowerCase().includes('hazel');
       const masterObj = {
-        user_id: 1,
-        user_name: 'admin_clara',
+        user_id: isHazel ? 1 : 24,
+        user_name: isHazel ? 'hazel_bojawe' : 'charriel_ayuban',
         user_role: 'admin' as const,
-        first_name: 'Clara',
-        last_name: 'Montague',
-        position: 'General Manager',
-        contact_number: '+63 917 555 8822',
-        email: 'admin@burgundysuite.com',
+        first_name: isHazel ? 'Hazel Mae P.' : 'Charriel Mae M.',
+        last_name: isHazel ? 'Bojawe' : 'Ayuban',
+        position: 'Admin',
+        contact_number: isHazel ? '+63 917 555 8822' : '09664815395',
+        email: isHazel ? 'hazel_bojawe@burgundysuite.com' : 'admin@burgundysuite.com',
       };
 
+      const sessionToken = `burgundy_session_${masterObj.user_id}`;
       const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
-      setCookie(event, SESSION_COOKIE_NAME, 'burgundy_master_session_token', {
+      setCookie(event, SESSION_COOKIE_NAME, sessionToken, {
         httpOnly: true,
         secure: isProd,
         sameSite: 'lax',
@@ -294,27 +296,26 @@ export default defineEventHandler(async (event) => {
       return {
         success: true,
         data: masterObj,
-        token: 'burgundy_master_session_token',
-        message: 'Welcome back, Clara Montague!',
+        token: sessionToken,
+        message: `Welcome back, ${masterObj.first_name} ${masterObj.last_name}!`,
       };
     }
 
     const isDemoStaff =
-      ['staff_vincent', 'staff_helena', 'staff', 'vincent', 'helena', 'staff@burgundysuite.com', 'staff_vincent@burgundysuite.com'].includes(rawIdentifier.toLowerCase()) &&
+      ['juliana_clado', 'ashley_bojawe', 'jedrick_buctot', 'earl_coquilla', 'jasmin_dagani', 'staff_vincent', 'staff_helena', 'staff', 'staff@burgundysuite.com'].includes(rawIdentifier.toLowerCase()) &&
       ['staff123', 'staff', 'password'].includes(password);
 
     if (isDemoStaff) {
       assertPortalRole('staff');
-      const isHelena = rawIdentifier.toLowerCase().includes('helena');
       const staffObj = {
-        user_id: isHelena ? 3 : 2,
-        user_name: isHelena ? 'staff_helena' : 'staff_vincent',
+        user_id: 16,
+        user_name: 'juliana_clado',
         user_role: 'staff' as const,
-        first_name: isHelena ? 'Helena' : 'Vincent',
-        last_name: isHelena ? 'Reyes' : 'Mercer',
-        position: isHelena ? 'Front Desk Supervisor' : 'Head Concierge',
-        contact_number: isHelena ? '+63 917 555 0103' : '+63 917 555 0102',
-        email: isHelena ? 'staff_helena@burgundysuite.com' : 'staff_vincent@burgundysuite.com',
+        first_name: 'Juliana Angel',
+        last_name: 'Clado',
+        position: 'Front Desk',
+        contact_number: '+63 917 555 4490',
+        email: 'juliana_clado@burgundysuite.com',
       };
 
       const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
@@ -438,13 +439,13 @@ export default defineEventHandler(async (event) => {
           success: true,
           authenticated: true,
           data: {
-            user_id: 1,
-            user_name: 'admin_clara',
+            user_id: 24,
+            user_name: 'charriel_ayuban',
             user_role: 'admin',
-            first_name: 'Clara',
-            last_name: 'Montague',
-            position: 'General Manager',
-            contact_number: '+63 917 555 8822',
+            first_name: 'Charriel Mae M.',
+            last_name: 'Ayuban',
+            position: 'Admin',
+            contact_number: '09664815395',
             email: 'admin@burgundysuite.com',
           },
           token: sessionToken,
@@ -479,13 +480,13 @@ export default defineEventHandler(async (event) => {
               success: true,
               authenticated: true,
               data: resolved || {
-                user_id: 1,
-                user_name: memUser.name || identifier || 'admin',
+                user_id: 24,
+                user_name: memUser.name || identifier || 'charriel_ayuban',
                 user_role: memUser.role || 'admin',
-                first_name: memUser.name?.split(' ')[0] || 'Clara',
-                last_name: memUser.name?.split(' ').slice(1).join(' ') || 'Montague',
-                position: memUser.position || 'General Manager',
-                contact_number: '+63 917 555 8822',
+                first_name: memUser.name?.split(' ')[0] || 'Charriel Mae M.',
+                last_name: memUser.name?.split(' ').slice(1).join(' ') || 'Ayuban',
+                position: memUser.position || 'Admin',
+                contact_number: '09664815395',
                 email: memUser.email,
               },
               token: sessionToken,
@@ -510,13 +511,13 @@ export default defineEventHandler(async (event) => {
             success: true,
             authenticated: true,
             data: resolved || {
-              user_id: 1,
-              user_name: u.name || 'admin',
+              user_id: 24,
+              user_name: u.name || 'charriel_ayuban',
               user_role: u.role || 'admin',
-              first_name: u.name?.split(' ')[0] || 'Clara',
-              last_name: u.name?.split(' ').slice(1).join(' ') || 'Montague',
-              position: u.position || 'General Manager',
-              contact_number: '+63 917 555 8822',
+              first_name: u.name?.split(' ')[0] || 'Charriel Mae M.',
+              last_name: u.name?.split(' ').slice(1).join(' ') || 'Ayuban',
+              position: u.position || 'Admin',
+              contact_number: '09664815395',
               email: u.email,
             },
             token: session.session?.token,

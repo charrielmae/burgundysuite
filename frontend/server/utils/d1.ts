@@ -106,7 +106,7 @@ export async function getStaffAccountsFromD1(): Promise<any[]> {
     FROM USER_ACCOUNT u
     LEFT JOIN STAFF_DETAILS s ON u.user_id = s.user_id
     WHERE u.user_role IN ('admin', 'staff')
-    ORDER BY u.user_id ASC;
+    ORDER BY CASE WHEN u.user_id = 24 THEN 0 ELSE 1 END, u.user_id ASC;
   `;
   return queryD1(sql);
 }
@@ -660,11 +660,42 @@ export async function checkoutBookingInD1(bookingId: number): Promise<{ success:
 // ROOMS & ROOM TYPES (PERSISTENT CLOUDFLARE D1)
 // ============================================================================
 
+let roomTypeColumnsEnsured = false;
+
+async function ensureRoomTypeColumnsInD1(): Promise<void> {
+  if (roomTypeColumnsEnsured) return;
+  const alterStatements = [
+    'ALTER TABLE ROOM_TYPE_DETAILS ADD COLUMN image_url TEXT;',
+    'ALTER TABLE ROOM_TYPE_DETAILS ADD COLUMN description TEXT;',
+    'ALTER TABLE ROOM_TYPE_DETAILS ADD COLUMN features TEXT;',
+    'ALTER TABLE ROOM_TYPE_DETAILS ADD COLUMN badge TEXT;',
+  ];
+  for (const sql of alterStatements) {
+    await executeD1(sql).catch(() => null);
+  }
+  roomTypeColumnsEnsured = true;
+}
+
+function parseFeaturesList(raw: any, fallback: string[]): string[] {
+  if (Array.isArray(raw) && raw.length > 0) return raw;
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch {
+      return raw.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+  }
+  return fallback;
+}
+
 export async function getRoomsFromD1(): Promise<any[]> {
   try {
+    await ensureRoomTypeColumnsInD1();
     const sql = `
       SELECT r.room_id, r.room_type_id, r.room_number, r.floor_number, r.room_status,
-             t.room_type, t.room_capacity, t.rate_per_night
+             t.room_type, t.room_capacity, t.rate_per_night,
+             t.image_url, t.description, t.features, t.badge
       FROM ROOM_DETAILS r
       JOIN ROOM_TYPE_DETAILS t ON r.room_type_id = t.room_type_id
       ORDER BY r.room_number ASC;
@@ -684,10 +715,10 @@ export async function getRoomsFromD1(): Promise<any[]> {
         room_type: r.room_type,
         room_capacity: Number(r.room_capacity),
         rate_per_night: Number(r.rate_per_night),
-        image_url: meta.image_url,
-        badge: meta.badge,
-        description: meta.description,
-        features: meta.features,
+        image_url: r.image_url || meta.image_url,
+        badge: r.badge || meta.badge,
+        description: r.description || meta.description,
+        features: parseFeaturesList(r.features, meta.features),
       };
     });
   } catch (err) {
@@ -698,8 +729,10 @@ export async function getRoomsFromD1(): Promise<any[]> {
 
 export async function getRoomTypesFromD1(): Promise<any[]> {
   try {
+    await ensureRoomTypeColumnsInD1();
     const sql = `
-      SELECT room_type_id, room_type, room_capacity, rate_per_night
+      SELECT room_type_id, room_type, room_capacity, rate_per_night,
+             image_url, description, features, badge
       FROM ROOM_TYPE_DETAILS
       ORDER BY room_type_id ASC;
     `;
@@ -719,15 +752,146 @@ export async function getRoomTypesFromD1(): Promise<any[]> {
         room_type: r.room_type,
         room_capacity: Number(r.room_capacity),
         rate_per_night: Number(r.rate_per_night),
-        badge: meta.badge || `Up to ${r.room_capacity} Guests`,
-        image_url: meta.image_url,
-        description: meta.description,
-        features: meta.features,
+        badge: r.badge || meta.badge || `Up to ${r.room_capacity} Guests`,
+        image_url: r.image_url || meta.image_url,
+        description: r.description || meta.description,
+        features: parseFeaturesList(r.features, meta.features),
       };
     });
   } catch (err) {
     console.warn('[Cloudflare D1 Room Types Warning]:', err);
     return [];
+  }
+}
+
+export async function createRoomTypeInD1(payload: {
+  room_type: string;
+  room_capacity: number;
+  rate_per_night: number;
+  description: string;
+  image_url: string;
+  badge: string;
+  features: string[];
+}): Promise<{ roomType: any; room: any } | null> {
+  try {
+    await ensureRoomTypeColumnsInD1();
+    const maxTypeRows = await queryD1<{ max_id: number }>('SELECT MAX(room_type_id) as max_id FROM ROOM_TYPE_DETAILS;');
+    const newTypeId = (Number(maxTypeRows[0]?.max_id) || 8) + 1;
+
+    await executeD1(
+      `INSERT INTO ROOM_TYPE_DETAILS (room_type_id, room_type, room_capacity, rate_per_night, image_url, description, features, badge)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+      [
+        newTypeId,
+        payload.room_type,
+        payload.room_capacity,
+        payload.rate_per_night,
+        payload.image_url,
+        payload.description,
+        JSON.stringify(payload.features),
+        payload.badge,
+      ]
+    );
+
+    const maxRoomRows = await queryD1<{ max_id: number; max_num: number }>(
+      'SELECT MAX(room_id) as max_id, MAX(room_number) as max_num FROM ROOM_DETAILS;'
+    );
+    const newRoomId = (Number(maxRoomRows[0]?.max_id) || 8) + 1;
+    const newRoomNumber = (Number(maxRoomRows[0]?.max_num) || 501) + 1;
+    const floorNumber = Math.max(1, Math.min(9, Math.floor(newRoomNumber / 100)));
+
+    await executeD1(
+      `INSERT INTO ROOM_DETAILS (room_id, room_type_id, room_number, floor_number, room_status)
+       VALUES (?, ?, ?, ?, 'available');`,
+      [newRoomId, newTypeId, newRoomNumber, floorNumber]
+    );
+
+    return {
+      roomType: {
+        room_type_id: newTypeId,
+        room_type: payload.room_type,
+        room_capacity: payload.room_capacity,
+        rate_per_night: payload.rate_per_night,
+        description: payload.description,
+        image_url: payload.image_url,
+        badge: payload.badge,
+        features: payload.features,
+      },
+      room: {
+        room_id: newRoomId,
+        room_type_id: newTypeId,
+        room_number: newRoomNumber,
+        floor_number: floorNumber,
+        room_status: 'available',
+      },
+    };
+  } catch (err) {
+    console.warn('[Cloudflare D1 Create Room Type Warning]:', err);
+    return null;
+  }
+}
+
+// ============================================================================
+// PERSISTENT MEDIA ASSETS STORAGE (CLOUDFLARE EDGE / SERVERLESS SAFE)
+// ============================================================================
+
+let mediaTableEnsured = false;
+
+async function ensureMediaTableInD1(): Promise<void> {
+  if (mediaTableEnsured) return;
+  await executeD1(`
+    CREATE TABLE IF NOT EXISTS MEDIA_ASSETS (
+      asset_key TEXT PRIMARY KEY,
+      content_type TEXT NOT NULL,
+      data_base64 TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  mediaTableEnsured = true;
+}
+
+export async function saveMediaAssetToD1(asset: {
+  key: string;
+  contentType: string;
+  base64: string;
+  size: number;
+}): Promise<boolean> {
+  try {
+    await ensureMediaTableInD1();
+    const cleanKey = asset.key.replace(/^\/+/, '');
+    const res = await executeD1(
+      `INSERT OR REPLACE INTO MEDIA_ASSETS (asset_key, content_type, data_base64, size, created_at)
+       VALUES (?, ?, ?, ?, ?);`,
+      [cleanKey, asset.contentType, asset.base64, asset.size, new Date().toISOString()]
+    );
+    return res.success;
+  } catch (err) {
+    console.warn('[Cloudflare D1 Save Media Warning]:', err);
+    return false;
+  }
+}
+
+export async function getMediaAssetFromD1(
+  key: string
+): Promise<{ buffer: Buffer; contentType: string } | null> {
+  try {
+    await ensureMediaTableInD1();
+    const cleanKey = key.replace(/^\/+/, '');
+    const rows = await queryD1<{ content_type: string; data_base64: string }>(
+      'SELECT content_type, data_base64 FROM MEDIA_ASSETS WHERE asset_key = ? LIMIT 1;',
+      [cleanKey]
+    );
+    if (rows.length > 0 && rows[0].data_base64) {
+      return {
+        buffer: Buffer.from(rows[0].data_base64, 'base64'),
+        contentType: rows[0].content_type || 'image/jpeg',
+      };
+    }
+    return null;
+  } catch (err) {
+    console.warn('[Cloudflare D1 Get Media Warning]:', err);
+    return null;
   }
 }
 

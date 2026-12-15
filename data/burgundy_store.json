@@ -1,30 +1,67 @@
 {
   "USER_ACCOUNT": [
     {
-      "user_id": 1,
-      "user_name": "admin_clara",
-      "password_hash": "argon2id$v=19$m=65536,t=3,p=4$secret_admin_hash",
+      "user_id": 24,
+      "user_name": "charriel_ayuban",
+      "password_hash": "charriel_ayuban",
+      "plain_password": "charriel_ayuban",
       "user_role": "admin",
       "acc_status": "active",
       "created_date": "2026-09-01T08:00:00Z"
     },
     {
+      "user_id": 1,
+      "user_name": "hazel_bojawe",
+      "password_hash": "argon2id$custom$admin123",
+      "plain_password": "admin123",
+      "user_role": "admin",
+      "acc_status": "active",
+      "created_date": "2026-09-02T08:30:00Z"
+    },
+    {
       "user_id": 2,
-      "user_name": "staff_vincent",
-      "password_hash": "argon2id$v=19$m=65536,t=3,p=4$secret_staff_hash",
+      "user_name": "jedrick_buctot",
+      "password_hash": "argon2id$custom$staff123",
+      "plain_password": "staff123",
       "user_role": "staff",
       "acc_status": "active",
-      "created_date": "2026-09-05T09:30:00Z",
-      "role_id": 2
+      "created_date": "2026-09-05T09:00:00Z"
     },
     {
       "user_id": 3,
-      "user_name": "staff_helena",
-      "password_hash": "argon2id$v=19$m=65536,t=3,p=4$secret_staff_hash",
+      "user_name": "earl_coquilla",
+      "password_hash": "argon2id$custom$staff123",
+      "plain_password": "staff123",
       "user_role": "staff",
       "acc_status": "active",
-      "created_date": "2026-09-10T11:15:00Z",
-      "role_id": 2
+      "created_date": "2026-09-06T09:30:00Z"
+    },
+    {
+      "user_id": 16,
+      "user_name": "juliana_clado",
+      "password_hash": "argon2id$custom$staff123",
+      "plain_password": "staff123",
+      "user_role": "staff",
+      "acc_status": "active",
+      "created_date": "2026-09-10T10:00:00Z"
+    },
+    {
+      "user_id": 29,
+      "user_name": "ashley_bojawe",
+      "password_hash": "argon2id$custom$staff123",
+      "plain_password": "staff123",
+      "user_role": "staff",
+      "acc_status": "active",
+      "created_date": "2026-09-12T10:30:00Z"
+    },
+    {
+      "user_id": 34,
+      "user_name": "jasmin_dagani",
+      "password_hash": "argon2id$custom$staff123",
+      "plain_password": "staff123",
+      "user_role": "staff",
+      "acc_status": "active",
+      "created_date": "2026-09-15T11:00:00Z"
     },
     {
       "user_id": 4,
@@ -107,30 +144,6 @@
       "created_date": "2026-10-15T05:43:27.377Z"
     },
     {
-      "user_id": 14,
-      "user_name": "staff_mateo",
-      "password_hash": "password123",
-      "user_role": "admin",
-      "acc_status": "active",
-      "created_date": "2026-10-15T06:49:32.584Z"
-    },
-    {
-      "user_id": 15,
-      "user_name": "cmayuban",
-      "password_hash": "cmayuban",
-      "user_role": "admin",
-      "acc_status": "active",
-      "created_date": "2026-10-15T07:19:37.385Z"
-    },
-    {
-      "user_id": 16,
-      "user_name": "juandc",
-      "password_hash": "juandc",
-      "user_role": "admin",
-      "acc_status": "active",
-      "created_date": "2026-10-15T08:20:44.376Z"
-    },
-    {
       "user_id": 17,
       "user_name": "guest_marcus_17",
       "password_hash": "",
@@ -171,146 +184,70 @@
       "created_date": "2026-10-20T07:51:09.083Z"
     },
     {
-      "user_id": 22,
-      "user_name": "staff_rodrigo_1792483719695",
-      "password_hash": "argon2id$custom$staffpassword123",
-      "user_role": "staff",
-      "acc_status": "active",
-      "created_date": "2026-10-20T08:08:39.708Z"
-    },
-    {
       "user_id": 23,
       "user_name": "guest_benhard_23",
       "password_hash": "guest_unregistered",
       "user_role": "guest",
       "acc_status": "active",
       "created_date": "2026-10-20T08:31:15.874Z"
-    },
-    {
-      "user_id": 25,
-      "user_name": "concierge_elena",
-      "password_hash": "argon2id$custom$elena2026password",
-      "plain_password": "elena2026password",
-      "user_role": "staff",
-      "acc_status": "active",
-      "created_date": "2026-10-24T10:10:19.383Z"
-    },
-    {
-      "user_id": 26,
-      "user_name": "jojo",
-      "password_hash": "argon2id$custom$jojo",
-      "plain_password": "jojo",
-      "user_role": "admin",
-      "acc_status": "active",
-      "created_date": "2026-10-24T10:11:48.328Z"
-    },
-    {
-      "user_id": 24,
-      "user_name": "charriel_ayuban",
-      "password_hash": "argon2id$custom$charriel_ayuban",
-      "plain_password": "charriel_ayuban",
-      "user_role": "admin",
-      "acc_status": "active",
-      "created_date": "2026-10-24T11:38:53.577Z"
-    },
-    {
-      "user_id": 34,
-      "user_name": "ian_glenn",
-      "password_hash": "argon2id$custom$ian_glenn",
-      "plain_password": "ian_glenn",
-      "user_role": "staff",
-      "acc_status": "active",
-      "created_date": "2026-11-26T10:35:13.341Z"
     }
   ],
   "STAFF_DETAILS": [
     {
-      "staff_id": 101,
-      "user_id": 1,
-      "first_name": "Clara",
-      "last_name": "Montague",
-      "position": "General Manager",
-      "contact_number": "+63 917 555 8822"
-    },
-    {
-      "staff_id": 102,
-      "user_id": 2,
-      "first_name": "Vincent",
-      "last_name": "Moreau",
-      "position": "Head Concierge",
-      "contact_number": "+63 917 555 3341"
-    },
-    {
-      "staff_id": 103,
-      "user_id": 3,
-      "first_name": "Helena",
-      "last_name": "Reyes",
-      "position": "Front Desk Lead",
-      "contact_number": "+63 917 555 4490"
-    },
-    {
-      "staff_id": 104,
-      "user_id": 14,
-      "first_name": "Mateo",
-      "last_name": "Alvarez",
-      "position": "Head Concierge & Relations",
-      "contact_number": "+63 917 444 9999"
-    },
-    {
-      "staff_id": 105,
-      "user_id": 15,
-      "first_name": "Charriel Mae",
-      "last_name": "Ayuban",
-      "position": "General Manager",
-      "contact_number": "+63 917 454545"
-    },
-    {
-      "staff_id": 106,
-      "user_id": 16,
-      "first_name": "Juan",
-      "last_name": "Dela Cruz",
-      "position": "Staff Concierge Lead",
-      "contact_number": "+63 917 123 4567"
-    },
-    {
-      "staff_id": 107,
-      "user_id": 22,
-      "first_name": "Rodrigo",
-      "last_name": "Diaz",
-      "position": "Chief Executive Sommelier",
-      "contact_number": "+63 920 123 9988"
-    },
-    {
-      "staff_id": 109,
-      "user_id": 25,
-      "first_name": "Elena",
-      "last_name": "Rostova",
-      "position": "Lead VIP Concierge",
-      "contact_number": "+63 917 555 4321"
-    },
-    {
-      "staff_id": 110,
-      "user_id": 26,
-      "first_name": "Jonathan",
-      "last_name": "Joestar",
-      "position": "Admin",
-      "contact_number": "+639102794535"
-    },
-    {
       "staff_id": 107,
       "user_id": 24,
-      "first_name": "Charriel Mae",
+      "first_name": "Charriel Mae M.",
       "last_name": "Ayuban",
       "position": "Admin",
       "contact_number": "09664815395"
     },
     {
+      "staff_id": 101,
+      "user_id": 1,
+      "first_name": "Hazel Mae P.",
+      "last_name": "Bojawe",
+      "position": "Admin",
+      "contact_number": "+63 917 555 8822"
+    },
+    {
+      "staff_id": 102,
+      "user_id": 2,
+      "first_name": "Jedrick",
+      "last_name": "Buctot",
+      "position": "Management",
+      "contact_number": "+63 917 555 3341"
+    },
+    {
+      "staff_id": 103,
+      "user_id": 3,
+      "first_name": "Earl Jan",
+      "last_name": "Coquilla",
+      "position": "Management",
+      "contact_number": "+63 917 555 3342"
+    },
+    {
+      "staff_id": 106,
+      "user_id": 16,
+      "first_name": "Juliana Angel",
+      "last_name": "Clado",
+      "position": "Front Desk",
+      "contact_number": "+63 917 555 4490"
+    },
+    {
+      "staff_id": 108,
+      "user_id": 29,
+      "first_name": "Ashley",
+      "last_name": "Bojawe",
+      "position": "Front Desk",
+      "contact_number": "+63 917 555 4491"
+    },
+    {
       "staff_id": 109,
       "user_id": 34,
-      "first_name": "Ian",
-      "last_name": "Glenn",
-      "position": "Janitor lang",
-      "contact_number": "09644545464546"
+      "first_name": "Jasmin Rhea",
+      "last_name": "Dagani",
+      "position": "Sales & Reservations",
+      "contact_number": "+63 917 555 5510"
     }
   ],
   "GUEST_DETAILS": [
@@ -632,7 +569,7 @@
       "room_type_id": 2,
       "room_number": 102,
       "floor_number": 1,
-      "room_status": "occupied"
+      "room_status": "available"
     },
     {
       "room_id": 3,
@@ -667,7 +604,7 @@
       "room_type_id": 4,
       "room_number": 401,
       "floor_number": 4,
-      "room_status": "occupied"
+      "room_status": "available"
     },
     {
       "room_id": 8,
@@ -1154,21 +1091,21 @@
   ],
   "GUEST_REVIEW": [
     {
-      "review_id": 3,
+      "review_id": 1,
       "booking_id": null,
-      "room_type_id": null,
-      "room_type": "Resort Service",
+      "room_type_id": 3,
+      "room_type": "Presidential Suite",
       "target_type": "both",
-      "guest_name": "Ian",
-      "guest_email": "ian.curilan@gmail.com",
+      "guest_name": "Jobert Jan Bautista",
+      "guest_email": "jobert.bautista@gmail.com",
       "room_rating": 5,
       "service_rating": 5,
       "overall_rating": 5,
-      "comment": "11/10",
-      "staff_reply": null,
-      "replied_by": null,
-      "replied_at": null,
-      "created_at": "2026-11-26T11:12:21.548Z"
+      "comment": "The Presidential Suite plunge pool overlooking the sunset was extraordinary, and the concierge team anticipated every single request.",
+      "staff_reply": "Thank you for staying with us, Mr. Bautista! It was our pleasure hosting you in the Presidential Suite.",
+      "replied_by": "Jedrick Buctot (Management)",
+      "replied_at": "2026-11-27T10:30:00.000Z",
+      "created_at": "2026-11-27T09:15:00.000Z"
     },
     {
       "review_id": 2,
@@ -1176,33 +1113,101 @@
       "room_type_id": 1,
       "room_type": "Deluxe Suite",
       "target_type": "both",
-      "guest_name": "Test Guest",
-      "guest_email": "test@example.com",
+      "guest_name": "John Paul Quedit",
+      "guest_email": "johnpaul.quedit@gmail.com",
       "room_rating": 5,
       "service_rating": 5,
       "overall_rating": 5,
-      "comment": "Automated verification review",
-      "staff_reply": "Thank you for staying with us!",
-      "replied_by": "staff_vincent (admin)",
-      "replied_at": "2026-11-26T10:30:16.994Z",
-      "created_at": "2026-11-26T10:30:16.514Z"
-    },
-    {
-      "review_id": 1,
-      "booking_id": null,
-      "room_type_id": 1,
-      "room_type": "Deluxe Suite",
-      "target_type": "both",
-      "guest_name": "Test Guest",
-      "guest_email": "test@example.com",
-      "room_rating": 5,
-      "service_rating": 5,
-      "overall_rating": 5,
-      "comment": "Automated verification review",
+      "comment": "Spotless Deluxe Suite with crisp ocean-breeze linens and seamless front-desk check-in. Truly world-class coastal hospitality.",
       "staff_reply": null,
       "replied_by": null,
       "replied_at": null,
-      "created_at": "2026-11-26T10:28:37.770Z"
+      "created_at": "2026-11-26T18:40:00.000Z"
+    },
+    {
+      "review_id": 3,
+      "booking_id": null,
+      "room_type_id": 2,
+      "room_type": "Executive King",
+      "target_type": "both",
+      "guest_name": "Jonard Sabsalon",
+      "guest_email": "jonard.sabsalon@gmail.com",
+      "room_rating": 5,
+      "service_rating": 5,
+      "overall_rating": 5,
+      "comment": "The Executive King workspace and fiber internet were rock-solid, and evening room service arrived warm in under fifteen minutes.",
+      "staff_reply": null,
+      "replied_by": null,
+      "replied_at": null,
+      "created_at": "2026-11-26T14:20:00.000Z"
+    },
+    {
+      "review_id": 4,
+      "booking_id": null,
+      "room_type_id": 4,
+      "room_type": "Penthouse Haven",
+      "target_type": "both",
+      "guest_name": "Nash Rada",
+      "guest_email": "nash.rada@gmail.com",
+      "room_rating": 5,
+      "service_rating": 5,
+      "overall_rating": 5,
+      "comment": "Panoramic 360-degree views from the Penthouse Haven and private elevator access made our weekend getaway unforgettable.",
+      "staff_reply": null,
+      "replied_by": null,
+      "replied_at": null,
+      "created_at": "2026-11-25T19:05:00.000Z"
+    },
+    {
+      "review_id": 5,
+      "booking_id": null,
+      "room_type_id": 5,
+      "room_type": "Oceanview Sunset Villa",
+      "target_type": "both",
+      "guest_name": "Ian Glenn Curilan",
+      "guest_email": "iancurilan1027@gmail.com",
+      "room_rating": 5,
+      "service_rating": 5,
+      "overall_rating": 5,
+      "comment": "11/10 experience from arrival to checkout. The Oceanview Sunset Villa deck and 24/7 butler service exceeded every expectation.",
+      "staff_reply": "Warmest thanks, Mr. Curilan! We look forward to welcoming you back to Emerald Bay soon.",
+      "replied_by": "Juliana Angel Clado (Front Desk)",
+      "replied_at": "2026-11-25T13:00:00.000Z",
+      "created_at": "2026-11-25T11:12:21.548Z"
+    },
+    {
+      "review_id": 6,
+      "booking_id": null,
+      "room_type_id": 7,
+      "room_type": "Royal Emerald Penthouse",
+      "target_type": "both",
+      "guest_name": "Kris Aquino",
+      "guest_email": "kris.aquino@gmail.com",
+      "room_rating": 5,
+      "service_rating": 5,
+      "overall_rating": 5,
+      "comment": "Impeccable attention to detail—fresh blooms, bespoke dining, and absolute privacy at the Royal Emerald Penthouse. Fabulous service!",
+      "staff_reply": null,
+      "replied_by": null,
+      "replied_at": null,
+      "created_at": "2026-11-24T16:45:00.000Z"
+    },
+    {
+      "review_id": 7,
+      "booking_id": null,
+      "room_type_id": 6,
+      "room_type": "Family Suite",
+      "target_type": "both",
+      "guest_name": "Daniel Padilla",
+      "guest_email": "daniel.padilla@gmail.com",
+      "room_rating": 5,
+      "service_rating": 5,
+      "overall_rating": 5,
+      "comment": "Spacious Family Suite with breathtaking sea views and the most welcoming staff. Easily one of the finest resort stays we have had.",
+      "staff_reply": null,
+      "replied_by": null,
+      "replied_at": null,
+      "created_at": "2026-11-23T15:30:00.000Z"
     }
   ]
 }
