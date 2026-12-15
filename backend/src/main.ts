@@ -7,6 +7,8 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 
 const server = express();
+server.use(express.json({ limit: '15mb' }));
+server.use(express.urlencoded({ limit: '15mb', extended: true }));
 server.use(cookieParser());
 
 let isInitialized = false;
@@ -14,8 +16,12 @@ let initPromise: Promise<any> | null = null;
 
 async function bootstrap(): Promise<any> {
   const logger = new Logger('BurgundySuiteBackend');
-  const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
+    bodyParser: false,
+  });
 
+  app.use(express.json({ limit: '15mb' }));
+  app.use(express.urlencoded({ limit: '15mb', extended: true }));
   app.use(cookieParser());
 
   app.enableCors({

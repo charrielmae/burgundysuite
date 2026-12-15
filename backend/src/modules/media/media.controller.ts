@@ -33,12 +33,23 @@ export class MediaController {
   @Post('upload')
   @UseInterceptors(FileInterceptor('file'))
   async uploadFile(
-    @UploadedFile() file: UploadedMulterFile,
-    @Body('folder') folder = 'suites'
+    @UploadedFile() file: UploadedMulterFile | undefined,
+    @Body() body: any
   ) {
-    if (!file) {
+    const folder = String(body?.folder || 'suites').trim() || 'suites';
+    let resolvedBuffer: Buffer | null = file?.buffer || null;
+    let resolvedName = file?.originalname || String(body?.fileName || body?.filename || 'upload.jpg');
+    let resolvedMime = file?.mimetype || String(body?.contentType || body?.mimeType || 'image/jpeg');
+
+    if (!resolvedBuffer && body?.base64) {
+      const raw = String(body.base64).trim();
+      const stripped = raw.includes(',') ? raw.split(',')[1] : raw;
+      resolvedBuffer = Buffer.from(stripped, 'base64');
+    }
+
+    if (!resolvedBuffer || resolvedBuffer.length === 0) {
       throw new HttpException(
-        { success: false, error: 'No file provided in form data' },
+        { success: false, error: 'No file provided in upload payload' },
         HttpStatus.BAD_REQUEST
       );
     }
@@ -52,25 +63,25 @@ export class MediaController {
       'image/avif',
     ];
 
-    if (!validTypes.includes(file.mimetype) && !file.mimetype.startsWith('image/')) {
+    if (!validTypes.includes(resolvedMime) && !resolvedMime.startsWith('image/')) {
       throw new HttpException(
         {
           success: false,
-          error: `Invalid file type: ${file.mimetype}. Please upload a JPG, PNG, WEBP, or GIF image.`,
+          error: `Invalid file type: ${resolvedMime}. Please upload a JPG, PNG, WEBP, or GIF image.`,
         },
         HttpStatus.BAD_REQUEST
       );
     }
 
     const MAX_SIZE = 15 * 1024 * 1024;
-    if (file.size > MAX_SIZE) {
+    if (resolvedBuffer.length > MAX_SIZE) {
       throw new HttpException(
         { success: false, error: 'File size exceeds maximum 15MB limit' },
         HttpStatus.BAD_REQUEST
       );
     }
 
-    const safeName = (file.originalname || 'upload.jpg')
+    const safeName = (resolvedName || 'upload.jpg')
       .toLowerCase()
       .replace(/[^a-z0-9._-]/g, '-')
       .replace(/-+/g, '-');
@@ -78,10 +89,10 @@ export class MediaController {
 
     const uploadRes = await this.cloudflareService.uploadAssetToR2({
       key,
-      buffer: file.buffer,
-      contentType: file.mimetype || 'image/jpeg',
+      buffer: resolvedBuffer,
+      contentType: resolvedMime || 'image/jpeg',
       metadata: {
-        originalName: file.originalname,
+        originalName: resolvedName,
         uploadedAt: new Date().toISOString(),
       },
     });
