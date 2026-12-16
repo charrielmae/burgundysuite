@@ -70,7 +70,7 @@ const ROOM_METADATA: Record<number, { image_url: string; badge: string; features
     description: 'Spacious coastal retreat with ocean view balcony and plush king bedding.',
   },
   7: {
-    image_url: '/api/media/suites/1792035835546-emerald-villa-ocean.png',
+    image_url: 'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1200&q=80',
     badge: 'Up to 8 Guests',
     features: ['Helipad VIP Transfer', 'Private Infinity Plunge Pool', 'Dedicated Butler Service'],
     description: 'Ultra-exclusive 360-degree top-floor penthouse with private helicopter charter and infinity ocean plunge pool.',

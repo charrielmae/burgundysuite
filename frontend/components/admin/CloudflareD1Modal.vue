@@ -187,12 +187,20 @@
               />
             </div>
             <div class="space-y-1.5">
-              <label class="text-xs font-bold uppercase tracking-wider text-[#E5C378] block">Cloudflare API Token</label>
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold uppercase tracking-wider text-[#E5C378] block">Cloudflare API Token</label>
+                <span
+                  v-if="status?.config?.apiTokenConfigured"
+                  class="text-[10px] text-emerald-400 font-medium"
+                >
+                  Active token configured on server
+                </span>
+              </div>
               <input
                 type="password"
-                required
+                :required="!status?.config?.apiTokenConfigured"
                 v-model="apiToken"
-                placeholder="••••••••••••••••••••••••"
+                :placeholder="status?.config?.apiTokenConfigured ? 'Leave blank to keep active server token' : '••••••••••••••••••••••••'"
                 class="w-full px-4 py-2.5 rounded-xl bg-[#381018] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378]"
               />
             </div>

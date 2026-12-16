@@ -519,7 +519,7 @@
       "room_capacity": 8,
       "rate_per_night": 4500,
       "description": "Ultra-exclusive 360-degree top-floor penthouse with private helicopter charter and infinity ocean plunge pool.",
-      "image_url": "/api/media/suites/1792035835546-emerald-villa-ocean.png",
+      "image_url": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1200&q=80",
       "badge": "Up to 8 Guests",
       "features": [
         "Helipad VIP Transfer",
@@ -533,7 +533,7 @@
       "room_capacity": 4,
       "rate_per_night": 750,
       "description": "Exclusive ocean villa with infinity plunge pool and sunset panorama.",
-      "image_url": "/api/media/suites/test-suite.png",
+      "image_url": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80",
       "badge": "Ultra Luxe",
       "features": [
         "Infinity Plunge Pool",
@@ -543,16 +543,16 @@
     },
     {
       "room_type_id": 9,
-      "room_type": "Grand Sapphire Oceanfront Villa",
-      "room_capacity": 5,
-      "rate_per_night": 88000,
-      "description": "Custom cliffside villa with infinity ocean pool, private butler service, and private yacht charter.",
-      "image_url": "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
-      "badge": "Up to 5 Guests",
+      "room_type": "Amber Lounge Suite",
+      "room_capacity": 4,
+      "rate_per_night": 700,
+      "description": "Chill and relax with your loved ones here, freely to cook and enjoy the ambiance",
+      "image_url": "/api/media/suites/1797305201722-cac292f3667da4340824ed3935691cb3.webp",
+      "badge": "Up to 4 Guests",
       "features": [
-        "Private Infinity Pool",
-        "24/7 Butler Service",
-        "Private Yacht Charter"
+        "Balcony with Sea Breeze",
+        "En-suite Rain Shower",
+        "Artisanal Mini Bar"
       ]
     }
   ],
@@ -616,9 +616,9 @@
     {
       "room_id": 9,
       "room_type_id": 9,
-      "room_number": 501,
+      "room_number": 502,
       "floor_number": 5,
-      "room_status": "maintenance"
+      "room_status": "available"
     }
   ],
   "ROOM_BOOKING": [
