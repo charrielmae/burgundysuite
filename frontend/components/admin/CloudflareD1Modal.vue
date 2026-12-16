@@ -37,7 +37,7 @@
         </div>
 
         <!-- Navigation Tabs -->
-        <div class="px-6 py-3 bg-[#240A10] border-b border-[#5A1C2A]/60 flex items-center justify-between">
+        <div class="px-6 py-3 bg-[#240A10] border-b border-[#5A1C2A]/60 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <button
               type="button"
@@ -295,8 +295,11 @@ const checkStatus = async () => {
     const res = await request<{ success: boolean; data: any }>('/api/cloudflare');
     if (res.success && res.data) {
       status.value = res.data;
-      if (!accountId.value && res.data.r2?.config?.accountId) {
-        accountId.value = res.data.r2.config.accountId;
+      if (!accountId.value) {
+        accountId.value = res.data.config?.accountId || res.data.r2?.config?.accountId || '';
+      }
+      if (!databaseId.value && res.data.config?.databaseId) {
+        databaseId.value = res.data.config.databaseId;
       }
       if (!r2BucketName.value && res.data.r2?.config?.bucketName) {
         r2BucketName.value = res.data.r2.config.bucketName;

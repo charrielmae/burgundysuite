@@ -1782,6 +1782,83 @@ export default defineEventHandler(async (event) => {
     };
   }
 
+  // Cloudflare Edge Telemetry & Configuration (/api/cloudflare)
+  if (cleanPath === '/api/cloudflare' && method === 'GET') {
+    const { probeCloudflareEdgeStatus } = await import('../utils/d1');
+    const status = await probeCloudflareEdgeStatus();
+    return {
+      success: true,
+      data: status,
+    };
+  }
+
+  if ((cleanPath === '/api/cloudflare' || cleanPath === '/api/cloudflare/sync') && method === 'POST') {
+    try {
+      const body = await readBody(event).catch(() => ({}));
+      const {
+        probeCloudflareEdgeStatus,
+        safeSyncStoreToD1,
+        updateRuntimeD1Config,
+        updateRuntimeR2Config,
+      } = await import('../utils/d1');
+
+      if (cleanPath === '/api/cloudflare/sync' || body?.action === 'sync_now') {
+        const syncResult = await safeSyncStoreToD1(db);
+        const status = await probeCloudflareEdgeStatus();
+        return {
+          success: true,
+          message: syncResult.message,
+          data: {
+            ...status,
+            syncResult,
+          },
+        };
+      }
+
+      if (body?.action === 'save_r2') {
+        updateRuntimeR2Config({
+          bucketName: body.r2BucketName || 'burgundy-bucket',
+          accessKeyId: body.r2AccessKeyId ?? '',
+          secretAccessKey: body.r2SecretAccessKey ?? '',
+        });
+        const status = await probeCloudflareEdgeStatus();
+        return {
+          success: true,
+          message: 'Cloudflare R2 storage settings updated!',
+          data: status,
+        };
+      }
+
+      if (body?.accountId || body?.databaseId || body?.apiToken) {
+        updateRuntimeD1Config({
+          accountId: body.accountId,
+          databaseId: body.databaseId,
+          apiToken: body.apiToken,
+        });
+      }
+
+      const status = await probeCloudflareEdgeStatus();
+      if (!status.connected) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: status.message || 'Could not connect to Cloudflare D1 with those credentials.',
+        });
+      }
+
+      return {
+        success: true,
+        message: 'Cloudflare D1 credentials verified and connected!',
+        data: status,
+      };
+    } catch (err: any) {
+      if (err?.statusCode) throw err;
+      throw createError({
+        statusCode: 500,
+        statusMessage: err?.message || 'Cloudflare configuration action failed.',
+      });
+    }
+  }
+
   // -------------------------------------------------------------
   // 5. ATTEMPT PROXY FOR UNMATCHED CUSTOM ENDPOINTS (SAFE FALLBACK)
   // -------------------------------------------------------------
