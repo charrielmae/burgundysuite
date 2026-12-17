@@ -96,40 +96,37 @@
             <label class="text-xs font-bold uppercase tracking-wider text-[#E5C378] block">
               Selected Suite or Villa
             </label>
-            <select
+            <DropdownMenuCheckboxes
               v-model="roomTypeId"
-              class="w-full px-4 py-3 rounded-xl bg-[#381018] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378] cursor-pointer"
-            >
-              <option
-                v-for="rt in roomTypes"
-                :key="rt.room_type_id"
-                :value="rt.room_type_id"
-                class="bg-[#2B0E14]"
-              >
-                {{ rt.room_type }} — ₱{{ rt.rate_per_night }} / night (Up to {{ rt.room_capacity }} Guests)
-              </option>
-            </select>
+              :options="suiteOptions"
+              label="Suites & Private Villas"
+              placeholder="Select a suite"
+              trigger-class="w-full px-4 py-3 rounded-xl bg-[#381018] border border-[#5A1C2A] text-sm hover:border-[#E5C378]"
+            />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-2">
-              <label class="text-xs font-bold uppercase tracking-wider text-[#E5C378] block">
+              <label for="res-checkin" class="text-xs font-bold uppercase tracking-wider text-[#E5C378] block">
                 Check-In Date
               </label>
-              <input
-                type="date"
+              <DatePicker
+                id="res-checkin"
                 v-model="checkIn"
-                class="w-full px-4 py-3 rounded-xl bg-[#381018] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378] cursor-pointer"
+                placeholder="Pick a date"
+                trigger-class="w-full px-4 py-3 rounded-xl bg-[#381018] border border-[#5A1C2A] text-sm hover:border-[#E5C378]"
               />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-bold uppercase tracking-wider text-[#E5C378] block">
+              <label for="res-checkout" class="text-xs font-bold uppercase tracking-wider text-[#E5C378] block">
                 Check-Out Date
               </label>
-              <input
-                type="date"
+              <DatePicker
+                id="res-checkout"
                 v-model="checkOut"
-                class="w-full px-4 py-3 rounded-xl bg-[#381018] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378] cursor-pointer"
+                :min="checkIn"
+                placeholder="Pick a date"
+                trigger-class="w-full px-4 py-3 rounded-xl bg-[#381018] border border-[#5A1C2A] text-sm hover:border-[#E5C378]"
               />
             </div>
           </div>
@@ -240,14 +237,12 @@
             </div>
             <div class="space-y-1.5">
               <label class="text-xs font-bold uppercase tracking-wider text-[#E5C378] block">Civil Status</label>
-              <select
+              <DropdownMenuCheckboxes
                 v-model="civilStatus"
-                class="w-full px-4 py-2.5 rounded-xl bg-[#381018] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378] cursor-pointer"
-              >
-                <option value="Single">Single</option>
-                <option value="Married">Married</option>
-                <option value="Other">Other</option>
-              </select>
+                :options="civilStatusOptions"
+                label="Civil Status"
+                trigger-class="w-full px-4 py-2.5 rounded-xl bg-[#381018] border border-[#5A1C2A] text-sm hover:border-[#E5C378]"
+              />
             </div>
             <div class="space-y-1.5">
               <label class="text-xs font-bold uppercase tracking-wider text-[#E5C378] block">Birth Date</label>
@@ -356,7 +351,14 @@
             </div>
           </div>
 
-          <div class="pt-4 flex justify-between items-center">
+          <SpinnerEmpty
+            v-if="loading"
+            title="Processing your request"
+            description="Please wait while we process your request. Do not refresh the page."
+            @cancel="loading = false"
+          />
+
+          <div v-else class="pt-4 flex justify-between items-center">
             <button
               type="button"
               @click="step = 2"
@@ -372,7 +374,7 @@
               class="px-7 py-3 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E5C378] text-[#2B0E14] text-xs font-bold uppercase tracking-wider hover:shadow-[0_0_20px_rgba(212,175,55,0.4)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <CheckCircle2 class="w-4 h-4" />
-              <span>{{ loading ? 'Authorizing...' : 'Confirm & Authorize Stay' }}</span>
+              <span>Confirm & Authorize Stay</span>
             </button>
           </div>
         </div>
@@ -447,6 +449,9 @@ import {
   Sparkles,
 } from 'lucide-vue-next';
 import { useApi } from '../composables/useApi';
+import DatePicker from './ui/DatePicker.vue';
+import DropdownMenuCheckboxes from './ui/DropdownMenuCheckboxes.vue';
+import SpinnerEmpty from './ui/SpinnerEmpty.vue';
 
 interface RoomTypeDetails {
   room_type_id: number;
@@ -488,6 +493,17 @@ const lastName = ref('');
 const birthDate = ref('1990-06-15');
 const nationality = ref('Filipino');
 const civilStatus = ref('Single');
+const civilStatusOptions = [
+  { label: 'Single', value: 'Single' },
+  { label: 'Married', value: 'Married' },
+  { label: 'Other', value: 'Other' },
+];
+const suiteOptions = computed(() =>
+  (props.roomTypes || []).map((rt) => ({
+    label: `${rt.room_type} — ₱${rt.rate_per_night} / night (Up to ${rt.room_capacity} Guests)`,
+    value: rt.room_type_id,
+  }))
+);
 const contactNumber = ref('');
 const email = ref('');
 const address = ref('');

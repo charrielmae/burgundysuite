@@ -42,27 +42,30 @@
       >
         <!-- Check-In Date -->
         <div class="w-full sm:w-1/3 flex flex-col px-4 text-left border-b sm:border-b-0 sm:border-r border-[#5A1C2A]/60 pb-3 sm:pb-0">
-          <label class="text-[10px] font-bold tracking-widest uppercase text-[#E5C378]/90 mb-1 flex items-center gap-1.5">
+          <label for="hero-checkin-date" class="text-[10px] font-bold tracking-widest uppercase text-[#E5C378]/90 mb-1 flex items-center gap-1.5">
             <Calendar class="w-3 h-3 text-[#E5C378]" />
             Check-In Date
           </label>
-          <input
-            type="date"
+          <DatePicker
+            id="hero-checkin-date"
             v-model="checkIn"
-            class="bg-transparent text-white text-sm font-medium focus:outline-none focus:ring-0 cursor-pointer"
+            placeholder="Pick a date"
+            trigger-class="bg-transparent text-sm font-medium py-0.5 px-0 border-0"
           />
         </div>
 
         <!-- Check-Out Date -->
         <div class="w-full sm:w-1/3 flex flex-col px-4 text-left border-b sm:border-b-0 sm:border-r border-[#5A1C2A]/60 pb-3 sm:pb-0">
-          <label class="text-[10px] font-bold tracking-widest uppercase text-[#E5C378]/90 mb-1 flex items-center gap-1.5">
+          <label for="hero-checkout-date" class="text-[10px] font-bold tracking-widest uppercase text-[#E5C378]/90 mb-1 flex items-center gap-1.5">
             <Calendar class="w-3 h-3 text-[#E5C378]" />
             Check-Out Date
           </label>
-          <input
-            type="date"
+          <DatePicker
+            id="hero-checkout-date"
             v-model="checkOut"
-            class="bg-transparent text-white text-sm font-medium focus:outline-none focus:ring-0 cursor-pointer"
+            :min="checkIn"
+            placeholder="Pick a date"
+            trigger-class="bg-transparent text-sm font-medium py-0.5 px-0 border-0"
           />
         </div>
 
@@ -71,23 +74,13 @@
           <label class="text-[10px] font-bold tracking-widest uppercase text-[#E5C378]/90 mb-1">
             Suite Category
           </label>
-          <div class="relative">
-            <select
-              v-model="selectedCategory"
-              class="w-full bg-transparent text-white text-sm font-medium focus:outline-none appearance-none pr-6 cursor-pointer"
-            >
-              <option value="all" class="bg-[#2B0E14] text-white">All Suites & Villas</option>
-              <option
-                v-for="rt in roomTypes"
-                :key="rt.room_type_id"
-                :value="rt.room_type_id"
-                class="bg-[#2B0E14] text-white"
-              >
-                {{ rt.room_type }} (₱{{ rt.rate_per_night }}/nt)
-              </option>
-            </select>
-            <ChevronDown class="w-3.5 h-3.5 text-[#E5C378] absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <DropdownMenuCheckboxes
+            v-model="selectedCategory"
+            :options="suiteCategoryOptions"
+            label="Suite Category"
+            placeholder="All Suites & Villas"
+            trigger-class="bg-transparent text-sm font-medium py-0.5 px-0 border-0"
+          />
         </div>
 
         <!-- Gold Action Button -->
@@ -104,8 +97,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { Search, Calendar, ChevronDown, Sparkles } from 'lucide-vue-next';
+import { ref, computed, onMounted } from 'vue';
+import { Search, Calendar, Sparkles } from 'lucide-vue-next';
+import DatePicker from './ui/DatePicker.vue';
+import DropdownMenuCheckboxes from './ui/DropdownMenuCheckboxes.vue';
 
 interface RoomTypeDetails {
   room_type_id: number;
@@ -129,6 +124,14 @@ const emit = defineEmits<{
 const checkIn = ref('2026-10-15');
 const checkOut = ref('2026-10-18');
 const selectedCategory = ref<string | number>('all');
+
+const suiteCategoryOptions = computed(() => [
+  { label: 'All Suites & Villas', value: 'all' },
+  ...(props.roomTypes || []).map((rt) => ({
+    label: `${rt.room_type} (₱${rt.rate_per_night}/nt)`,
+    value: rt.room_type_id,
+  })),
+]);
 
 onMounted(() => {
   const tomorrow = new Date();

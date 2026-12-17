@@ -132,15 +132,33 @@
                 </div>
               </div>
 
-              <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-[#E5C378] mb-1">Your Review</label>
+              <div :data-invalid="commentInvalid ? '' : undefined" class="space-y-1.5">
+                <label
+                  for="textarea-invalid"
+                  :class="[
+                    'block text-[10px] font-bold uppercase tracking-wider',
+                    commentInvalid ? 'text-rose-400' : 'text-[#E5C378]',
+                  ]"
+                >
+                  Your Review
+                </label>
                 <textarea
+                  id="textarea-invalid"
                   v-model="form.comment"
                   rows="3"
-                  required
-                  placeholder="How was your stay, room comfort, and our concierge hospitality?"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#240A10] border border-[#5A1C2A] text-white text-sm focus:outline-none focus:border-[#E5C378]"
+                  :aria-invalid="commentInvalid ? 'true' : undefined"
+                  @input="commentTouched = true"
+                  placeholder="Type your message here."
+                  :class="[
+                    'w-full px-3.5 py-2.5 rounded-xl bg-[#240A10] border text-white text-sm focus:outline-none transition-colors',
+                    commentInvalid
+                      ? 'border-rose-500 ring-1 ring-rose-500/40 focus:border-rose-400'
+                      : 'border-[#5A1C2A] focus:border-[#E5C378]',
+                  ]"
                 />
+                <p v-if="commentInvalid" class="text-[11px] text-rose-400 font-medium">
+                  Please enter a valid message.
+                </p>
               </div>
 
               <div class="flex items-center justify-between pt-2">
@@ -187,6 +205,12 @@ const { request } = useApi();
 const submitting = ref(false);
 const submitSuccess = ref<string | null>(null);
 const submitError = ref<string | null>(null);
+const commentTouched = ref(false);
+const submitAttempted = ref(false);
+
+const commentInvalid = computed(() => {
+  return (submitAttempted.value || commentTouched.value) && form.comment.trim().length < 3;
+});
 
 const form = reactive({
   booking_id: null as number | null,
@@ -221,12 +245,18 @@ watch(
       form.room_rating = 5;
       form.service_rating = 5;
       form.comment = '';
+      commentTouched.value = false;
+      submitAttempted.value = false;
     }
   },
   { immediate: true }
 );
 
 const handleSubmit = async () => {
+  submitAttempted.value = true;
+  if (form.comment.trim().length < 3) {
+    return;
+  }
   submitting.value = true;
   submitSuccess.value = null;
   submitError.value = null;

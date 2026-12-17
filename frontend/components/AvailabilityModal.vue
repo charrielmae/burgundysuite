@@ -52,11 +52,11 @@
                   <Calendar class="w-3 h-3 text-[#E5C378]" />
                   Check-In
                 </label>
-                <input
-                  type="date"
+                <DatePicker
                   v-model="localCheckIn"
                   @change="triggerSearch"
-                  class="w-full px-3 py-1.5 rounded-lg bg-[#381018] border border-[#5A1C2A] text-white text-xs focus:outline-none focus:border-[#E5C378] cursor-pointer"
+                  placeholder="Pick a date"
+                  trigger-class="w-full px-3 py-1.5 rounded-lg bg-[#381018] border border-[#5A1C2A] text-xs hover:border-[#E5C378]"
                 />
               </div>
 
@@ -66,11 +66,12 @@
                   <Calendar class="w-3 h-3 text-[#E5C378]" />
                   Check-Out
                 </label>
-                <input
-                  type="date"
+                <DatePicker
                   v-model="localCheckOut"
+                  :min="localCheckIn"
                   @change="triggerSearch"
-                  class="w-full px-3 py-1.5 rounded-lg bg-[#381018] border border-[#5A1C2A] text-white text-xs focus:outline-none focus:border-[#E5C378] cursor-pointer"
+                  placeholder="Pick a date"
+                  trigger-class="w-full px-3 py-1.5 rounded-lg bg-[#381018] border border-[#5A1C2A] text-xs hover:border-[#E5C378]"
                 />
               </div>
 
@@ -79,20 +80,14 @@
                 <label class="text-[10px] font-bold uppercase tracking-wider text-[#E5C378] mb-1">
                   Suite Category
                 </label>
-                <select
+                <DropdownMenuCheckboxes
                   v-model="localCategoryId"
+                  :options="categoryOptions"
+                  label="Suite Category"
+                  placeholder="All Suites & Villas"
                   @change="triggerSearch"
-                  class="w-full px-3 py-1.5 rounded-lg bg-[#381018] border border-[#5A1C2A] text-white text-xs focus:outline-none focus:border-[#E5C378] cursor-pointer"
-                >
-                  <option value="all">All Suites & Villas</option>
-                  <option
-                    v-for="rt in roomTypes"
-                    :key="rt.room_type_id"
-                    :value="rt.room_type_id"
-                  >
-                    {{ rt.room_type }}
-                  </option>
-                </select>
+                  trigger-class="w-full px-3 py-1.5 rounded-lg bg-[#381018] border border-[#5A1C2A] text-xs hover:border-[#E5C378]"
+                />
               </div>
 
               <!-- Length of Stay -->
@@ -250,6 +245,8 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { X, Calendar, Users, ArrowRight } from 'lucide-vue-next';
 import { useApi } from '../composables/useApi';
+import DatePicker from './ui/DatePicker.vue';
+import DropdownMenuCheckboxes from './ui/DropdownMenuCheckboxes.vue';
 
 interface RoomTypeDetails {
   room_type_id: number;
@@ -299,6 +296,14 @@ const localCheckOut = ref(props.initialCheckOut || '');
 const localCategoryId = ref<string | number>(props.initialRoomTypeId || 'all');
 const loading = ref(false);
 const liveResults = ref<RoomAvailabilityResult[]>([]);
+
+const categoryOptions = computed(() => [
+  { label: 'All Suites & Villas', value: 'all' },
+  ...(props.roomTypes || []).map((rt) => ({
+    label: rt.room_type,
+    value: rt.room_type_id,
+  })),
+]);
 
 watch(
   () => props.isOpen,
