@@ -682,6 +682,36 @@ export async function checkoutBookingInD1(bookingId: number): Promise<{ success:
   }
 }
 
+export async function cancelBookingInD1(bookingId: number): Promise<{ success: boolean; data?: any; error?: string }> {
+  try {
+    const bookingRows = await queryD1<{ room_id: number; booking_id: number }>(
+      'SELECT booking_id, room_id FROM ROOM_BOOKING WHERE booking_id = ? LIMIT 1;',
+      [bookingId]
+    );
+    if (bookingRows.length === 0) {
+      return { success: false, error: 'Booking not found.' };
+    }
+
+    const roomId = bookingRows[0].room_id;
+
+    await queryD1('UPDATE ROOM_BOOKING SET booking_status = "cancelled" WHERE booking_id = ?;', [bookingId]);
+    await queryD1('UPDATE ROOM_DETAILS SET room_status = "available" WHERE room_id = ?;', [roomId]);
+
+    return {
+      success: true,
+      data: {
+        booking_id: bookingId,
+        booking_status: 'cancelled',
+        room_id: roomId,
+        room_status: 'available',
+      },
+    };
+  } catch (err: any) {
+    console.warn('[Cloudflare D1 Cancel Booking Error]:', err?.message || err);
+    return { success: false, error: err?.message || 'Cancel booking failed' };
+  }
+}
+
 // ============================================================================
 // ROOMS & ROOM TYPES (PERSISTENT CLOUDFLARE D1)
 // ============================================================================

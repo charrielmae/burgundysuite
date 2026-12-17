@@ -950,6 +950,43 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  // Cancel Booking (/api/bookings/:id/cancel)
+  const cancelMatch = cleanPath.match(/^\/api\/bookings\/(\d+)\/cancel$/);
+  if (cancelMatch && method === 'POST') {
+    try {
+      const bookingId = Number(cancelMatch[1]);
+      if (!bookingId) {
+        throw createError({ statusCode: 400, statusMessage: 'Valid booking ID is required.' });
+      }
+
+      // 1. Cancel in Cloudflare D1
+      try {
+        const { cancelBookingInD1 } = await import('../utils/d1');
+        await cancelBookingInD1(bookingId);
+      } catch (d1Err) {
+        console.warn('[D1 Cancel Booking Warning]:', d1Err);
+      }
+
+      // 2. Update in local store
+      const localBooking = (db.ROOM_BOOKING || []).find((b: any) => Number(b.booking_id) === bookingId);
+      if (localBooking) {
+        localBooking.booking_status = 'cancelled';
+        const room = (db.ROOM_DETAILS || []).find((r: any) => r.room_id === localBooking.room_id);
+        if (room) room.room_status = 'available';
+        saveStore(db);
+      }
+
+      return {
+        success: true,
+        message: `Booking #${bookingId} cancelled successfully.`,
+        data: { booking_id: bookingId, booking_status: 'cancelled' },
+      };
+    } catch (err: any) {
+      if (err?.statusCode) throw err;
+      throw createError({ statusCode: 500, statusMessage: err?.message || 'Failed to cancel booking.' });
+    }
+  }
+
   // Admin Metrics (/api/admin/metrics)
   if (cleanPath === '/api/admin/metrics' && method === 'GET') {
     // 1. Try live metrics from Cloudflare D1

@@ -480,6 +480,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'booking-success', booking: any): void;
   (e: 'manage-booking', email: string): void;
+  (e: 'open-cancel', cancelBooking: boolean): void;
 }>();
 
 const { request } = useApi();

@@ -73,6 +73,7 @@
       :reviewed-booking-ids="reviewedBookingIds"
       @close="isMyBookingsModalOpen = false"
       @checkout-complete="handleGuestCheckoutComplete"
+      @booking-cancelled="handleGuestBookingCancelled"
       @open-review="openCheckoutReviewModal"
       @verified-email="handleVerifiedGuestEmail"
     />
@@ -453,5 +454,13 @@ const handleGuestCheckoutComplete = (checkedOutBooking: any) => {
   fetchRoomTypes();
   fetchAvailability();
   openCheckoutReviewModal(checkedOutBooking);
+};
+
+const handleGuestBookingCancelled = (cancelledBooking: any) => {
+  guestActiveBookings.value = guestActiveBookings.value.filter(
+    (b) => Number(b.booking_id) !== Number(cancelledBooking?.booking_id)
+  );
+  fetchRoomTypes();
+  fetchAvailability();
 };
 </script>

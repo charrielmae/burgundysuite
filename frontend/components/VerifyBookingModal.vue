@@ -124,16 +124,40 @@
                     </span>
                   </div>
 
-                  <!-- Active Stay: Guest Check-Out Action (triggers Review/Feedback card) -->
-                  <button
-                    v-if="b.booking_status === 'checked-in'"
-                    type="button"
-                    :disabled="checkingOutId === b.booking_id"
-                    @click="handleGuestCheckout(b)"
-                    class="px-4 py-2 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#E5C378] text-[#2B0E14] text-[11px] font-bold uppercase tracking-wider hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  <!-- Active Stay: Cancel Booking & Guest Check-Out Actions -->
+                  <div
+                    v-if="b.booking_status === 'checked-in' || b.booking_status === 'pending'"
+                    class="flex flex-wrap items-center gap-2"
                   >
-                    <LogOut class="w-3.5 h-3.5" />
-                    <span>{{ checkingOutId === b.booking_id ? 'Checking Out...' : 'Check Out Now' }}</span>
+                    <button
+                      type="button"
+                      :disabled="cancellingId === b.booking_id || checkingOutId === b.booking_id"
+                      @click="handleCancelBooking(b)"
+                      class="px-3.5 py-2 rounded-full bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-500/40 text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                    >
+                      <XCircle class="w-3.5 h-3.5" />
+                      <span>{{ cancellingId === b.booking_id ? 'Cancelling...' : 'Cancel Booking' }}</span>
+                    </button>
+
+                    <button
+                      v-if="b.booking_status === 'checked-in'"
+                      type="button"
+                      :disabled="checkingOutId === b.booking_id || cancellingId === b.booking_id"
+                      @click="handleGuestCheckout(b)"
+                      class="px-4 py-2 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#E5C378] text-[#2B0E14] text-[11px] font-bold uppercase tracking-wider hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                    >
+                      <LogOut class="w-3.5 h-3.5" />
+                      <span>{{ checkingOutId === b.booking_id ? 'Checking Out...' : 'Check Out Now' }}</span>
+                    </button>
+                  </div>
+                  <button
+                    v-else-if="b.booking_status === 'completed' && !isBookingReviewed(b.booking_id)"
+                    type="button"
+                    @click="$emit('open-cancel', b)"
+                    class="px-3.5 py-1.5 rounded-full bg-[#240A10] border border-[#E5C378]/40 text-[#E5C378] hover:bg-[#5A1C2A] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <X class="w-3.5 h-3.5" />
+                    <span>Cancel Booking</span>
                   </button>
 
                   <!-- Completed Stay: Allow leaving review if not yet reviewed -->
@@ -158,7 +182,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { X, Search, BookmarkCheck, LogOut, MessageSquareHeart } from 'lucide-vue-next';
+import { X, Search, BookmarkCheck, LogOut, MessageSquareHeart, XCircle } from 'lucide-vue-next';
 import { useApi } from '../composables/useApi';
 
 const props = defineProps<{
@@ -170,6 +194,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'checkout-complete', booking: any): void;
+  (e: 'booking-cancelled', booking: any): void;
   (e: 'open-review', booking: any): void;
   (e: 'verified-email', email: string): void;
 }>();
@@ -179,6 +204,7 @@ const email = ref('');
 const bookings = ref<any[] | null>(null);
 const loading = ref(false);
 const checkingOutId = ref<number | null>(null);
+const cancellingId = ref<number | null>(null);
 const error = ref<string | null>(null);
 
 const isBookingReviewed = (bookingId: number) => {
@@ -224,6 +250,26 @@ const handleGuestCheckout = async (booking: any) => {
     error.value = (err as Error).message;
   } finally {
     checkingOutId.value = null;
+  }
+};
+
+const handleCancelBooking = async (booking: any) => {
+  cancellingId.value = booking.booking_id;
+  error.value = null;
+
+  try {
+    const res = await request<{ success: boolean; message: string }>(
+      `/api/bookings/${booking.booking_id}/cancel`,
+      { method: 'POST' }
+    );
+    if (res.success) {
+      booking.booking_status = 'cancelled';
+      emit('booking-cancelled', { ...booking, booking_status: 'cancelled' });
+    }
+  } catch (err) {
+    error.value = (err as Error).message;
+  } finally {
+    cancellingId.value = null;
   }
 };
 
