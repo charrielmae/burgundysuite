@@ -29,6 +29,7 @@ export function useApi() {
     }
 
     const response = await fetch(url, {
+      cache: 'no-store',
       ...options,
       headers,
       credentials: 'include', // Ensures HTTP-only session cookies are sent

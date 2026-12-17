@@ -25,11 +25,13 @@
     <div v-else class="flex-1 flex flex-col">
       <AdminHeader
         :current-user="adminUser"
+        :bookings="bookings"
         @logout="handleLogout"
         @open-accounts="isAccountsModalOpen = true"
         @open-add-suite="isAddSuiteModalOpen = true"
         @open-cloudflare="isCloudflareModalOpen = true"
         @export-report="handleExportReport"
+        @select-checkout-booking="handleSelectCheckoutBooking"
       />
 
       <AdminHeroBanner />
@@ -62,6 +64,7 @@
         <!-- 4. Reservations & Ledger -->
         <BookingsTable
           :bookings="bookings"
+          :focus-request="bookingFocusRequest"
           @checkout="handleCheckout"
         />
 
@@ -110,6 +113,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { useAuth } from '../../composables/useAuth';
 import { useApi } from '../../composables/useApi';
 import { usePresence } from '../../composables/usePresence';
+import { getApproachingCheckoutAlerts } from '../../composables/useCheckoutAlerts';
 
 import AdminLoginGate from '../../components/admin/AdminLoginGate.vue';
 import AdminHeader from '../../components/admin/AdminHeader.vue';
@@ -180,6 +184,15 @@ const isAddSuiteModalOpen = ref(false);
 const isAccountsModalOpen = ref(false);
 const isCloudflareModalOpen = ref(false);
 const toastMessage = ref<string | null>(null);
+const bookingFocusRequest = ref<{ bookingId: number; openConfirm: boolean; ts: number } | null>(null);
+
+const handleSelectCheckoutBooking = (payload: { bookingId: number; openConfirm: boolean }) => {
+  bookingFocusRequest.value = {
+    bookingId: payload.bookingId,
+    openConfirm: payload.openConfirm,
+    ts: Date.now(),
+  };
+};
 
 const loadDashboardData = async () => {
   try {
@@ -194,7 +207,16 @@ const loadDashboardData = async () => {
 
     if (kpiRes.status === 'fulfilled' && kpiRes.value.success) kpis.value = kpiRes.value.data;
     if (roomRes.status === 'fulfilled' && roomRes.value.success) rooms.value = roomRes.value.data;
-    if (bookingRes.status === 'fulfilled' && bookingRes.value.success) bookings.value = bookingRes.value.data;
+    if (bookingRes.status === 'fulfilled' && bookingRes.value.success) {
+      bookings.value = bookingRes.value.data;
+      const dueTodayOrOverdue = getApproachingCheckoutAlerts(bookings.value).filter(
+        (a) => a.level === 'due_today' || a.level === 'overdue'
+      ).length;
+      kpis.value = {
+        ...kpis.value,
+        pending_checkouts_today_count: dueTodayOrOverdue,
+      };
+    }
     if (paymentRes.status === 'fulfilled' && paymentRes.value.success) payments.value = paymentRes.value.data;
     if (reviewRes.status === 'fulfilled' && reviewRes.value.success) {
       reviews.value = reviewRes.value.data || [];

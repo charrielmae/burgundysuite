@@ -180,7 +180,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'close'): void;
-  (e: 'review-submitted', bookingId?: number): void;
+  (e: 'review-submitted', bookingId?: number, createdReview?: any): void;
 }>();
 
 const { request } = useApi();
@@ -232,14 +232,20 @@ const handleSubmit = async () => {
   submitError.value = null;
 
   try {
-    const res = await request<{ success: boolean; message: string }>('/api/reviews', {
+    const payload = {
+      ...form,
+      guest_name: form.guest_name.trim() || 'Verified Guest',
+      guest_email: (form.guest_email || '').trim() || 'guest@burgundysuite.com',
+      room_type: suiteLabel.value,
+    };
+    const res = await request<{ success: boolean; message: string; data?: any }>('/api/reviews', {
       method: 'POST',
-      body: JSON.stringify(form),
+      body: JSON.stringify(payload),
     });
     if (res.success) {
-      submitSuccess.value = res.message || 'Thank you! Your post-stay review is now live.';
+      submitSuccess.value = res.message || 'Thank you! Your post-stay review is now live across Burgundy Suite.';
       form.comment = '';
-      emit('review-submitted', form.booking_id ?? undefined);
+      emit('review-submitted', form.booking_id ?? undefined, res.data);
     }
   } catch (err: any) {
     submitError.value = err?.message || 'Could not submit review. Please try again.';

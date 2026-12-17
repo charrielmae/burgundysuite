@@ -982,6 +982,13 @@ export async function getMetricsFromD1(): Promise<any | null> {
     );
     const totalRevenue = Number(revenueRows[0]?.total) || 824000;
 
+    const manilaToday = new Date(Date.now() + 8 * 3600 * 1000).toISOString().split('T')[0];
+    const checkoutRows = await queryD1<{ cnt: number }>(
+      `SELECT COUNT(*) as cnt FROM ROOM_BOOKING WHERE booking_status = 'checked-in' AND check_out_date <= ?;`,
+      [manilaToday]
+    );
+    const pendingCheckoutsToday = Number(checkoutRows[0]?.cnt ?? 0);
+
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const weeklyChart = days.map((day, idx) => ({
       day,
@@ -996,7 +1003,7 @@ export async function getMetricsFromD1(): Promise<any | null> {
       occupancy_rate_percent: occupancyRate,
       occupied_rooms_count: occupiedRooms,
       total_rooms_count: totalRooms,
-      pending_checkouts_today_count: 1,
+      pending_checkouts_today_count: pendingCheckoutsToday,
       avg_stay_duration_nights: 3.5,
       weekly_performance_chart: weeklyChart,
     };
@@ -1037,7 +1044,7 @@ export async function getReviewsFromD1(): Promise<any[] | null> {
       `SELECT r.*, t.room_type
        FROM GUEST_REVIEW r
        LEFT JOIN ROOM_TYPE_DETAILS t ON r.room_type_id = t.room_type_id
-       ORDER BY r.created_at DESC;`
+       ORDER BY r.created_at DESC, r.review_id DESC;`
     );
     return rows;
   } catch {
@@ -1049,6 +1056,7 @@ export async function createReviewInD1(review: {
   review_id?: number;
   booking_id?: number | null;
   room_type_id?: number | null;
+  room_type?: string | null;
   target_type: string;
   guest_name: string;
   guest_email: string;
@@ -1061,8 +1069,10 @@ export async function createReviewInD1(review: {
   try {
     await ensureReviewsTableInD1();
     const maxRow = await queryD1<{ max_id: number }>('SELECT MAX(review_id) as max_id FROM GUEST_REVIEW;');
-    const reviewId = review.review_id || (Number(maxRow[0]?.max_id) || 0) + 1;
-    await executeD1(
+    const nextD1Id = (Number(maxRow[0]?.max_id) || 0) + 1;
+    const reviewId = Math.max(nextD1Id, Number(review.review_id) || 0);
+
+    const insRes = await executeD1(
       `INSERT INTO GUEST_REVIEW (review_id, booking_id, room_type_id, target_type, guest_name, guest_email, room_rating, service_rating, overall_rating, comment, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       [
@@ -1079,6 +1089,45 @@ export async function createReviewInD1(review: {
         review.created_at,
       ]
     );
+
+    if (!insRes.success) {
+      // Fallback to SQLite AUTOINCREMENT without explicit review_id
+      const autoRes = await executeD1(
+        `INSERT INTO GUEST_REVIEW (booking_id, room_type_id, target_type, guest_name, guest_email, room_rating, service_rating, overall_rating, comment, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [
+          review.booking_id ?? null,
+          review.room_type_id ?? null,
+          review.target_type,
+          review.guest_name,
+          review.guest_email,
+          review.room_rating,
+          review.service_rating,
+          review.overall_rating,
+          review.comment,
+          review.created_at,
+        ]
+      );
+      if (!autoRes.success) return null;
+    }
+
+    const inserted = await queryD1(
+      `SELECT r.*, t.room_type
+       FROM GUEST_REVIEW r
+       LEFT JOIN ROOM_TYPE_DETAILS t ON r.room_type_id = t.room_type_id
+       WHERE r.guest_email = ? AND r.created_at = ?
+       ORDER BY r.review_id DESC
+       LIMIT 1;`,
+      [review.guest_email, review.created_at]
+    );
+
+    if (inserted.length > 0) {
+      return {
+        ...inserted[0],
+        room_type: inserted[0].room_type || review.room_type || 'Resort Service',
+      };
+    }
+
     return { ...review, review_id: reviewId };
   } catch {
     return null;

@@ -1,13 +1,22 @@
 <template>
-  <div class="space-y-6">
+  <div id="bookings-ledger" class="space-y-6 scroll-mt-24">
     <!-- Table Header and Filter Buttons -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h3 class="font-serif text-2xl font-bold text-white tracking-wide">
-          Guest Reservations & Room Bookings
-        </h3>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h3 class="font-serif text-2xl font-bold text-white tracking-wide">
+            Guest Reservations & Room Bookings
+          </h3>
+          <span
+            v-if="approachingAlertsCount > 0"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-950/90 text-amber-200 border border-amber-400/50 shadow-xs"
+          >
+            <Clock class="w-3 h-3 text-amber-300" />
+            <span>{{ approachingAlertsCount }} Check-Out{{ approachingAlertsCount > 1 ? 's' : '' }} Due / Soon</span>
+          </span>
+        </div>
         <p class="text-xs text-white/60 mt-1">
-          Official relational booking logs directly bound to ROOM_BOOKING and GUEST_DETAILS
+          Official relational booking logs directly bound to ROOM_BOOKING and GUEST_DETAILS • Standard 12:00 PM Check-Out
         </p>
       </div>
 
@@ -66,22 +75,22 @@
 
     <!-- Bookings Table Container -->
     <div class="rounded-2xl bg-[#381018]/90 border border-[#5A1C2A] shadow-xl overflow-hidden">
-      <div class="overflow-x-auto min-h-[528px]">
-        <table class="w-full text-left text-xs table-fixed min-w-[960px]">
+      <div class="overflow-x-auto min-h-[560px]">
+        <table class="w-full text-left text-xs table-fixed min-w-[980px]">
           <thead>
             <tr class="bg-[#240A10] border-b border-[#5A1C2A] text-white/60 uppercase tracking-wider text-[10px] h-[48px]">
-              <th class="px-4 font-bold w-[13%]">Booking ID</th>
-              <th class="px-4 font-bold w-[22%]">Guest Details</th>
-              <th class="px-4 font-bold w-[21%]">Suite & Room</th>
-              <th class="px-4 font-bold w-[18%]">Stay Schedule</th>
-              <th class="px-4 font-bold w-[12%]">Payment</th>
-              <th class="px-4 font-bold w-[12%]">Status</th>
-              <th class="px-4 font-bold w-[12%] text-right">Actions</th>
+              <th class="px-4 font-bold w-[11%]">Booking ID</th>
+              <th class="px-4 font-bold w-[20%]">Guest Details</th>
+              <th class="px-4 font-bold w-[19%]">Suite & Room</th>
+              <th class="px-4 font-bold w-[22%]">Stay Schedule</th>
+              <th class="px-4 font-bold w-[10%]">Payment</th>
+              <th class="px-4 font-bold w-[10%]">Status</th>
+              <th class="px-4 font-bold w-[8%] text-right">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#5A1C2A]/60 text-white/90">
             <tr v-if="filteredBookings.length === 0">
-              <td colspan="7" class="py-12 text-center text-white/40 text-xs h-[480px]">
+              <td colspan="7" class="py-12 text-center text-white/40 text-xs h-[512px]">
                 No reservation records found for this view filter.
               </td>
             </tr>
@@ -89,7 +98,16 @@
               <tr
                 v-for="b in paginatedBookings"
                 :key="b.booking_id"
-                class="hover:bg-[#4A1521]/40 transition-colors h-[60px]"
+                :class="[
+                  'transition-colors h-[64px]',
+                  highlightedBookingId === Number(b.booking_id)
+                    ? 'bg-[#E5C378]/20 ring-1 ring-inset ring-[#E5C378]'
+                    : getRowAlert(b)?.level === 'overdue'
+                    ? 'bg-rose-950/25 hover:bg-rose-950/40'
+                    : getRowAlert(b)?.level === 'due_today'
+                    ? 'bg-amber-950/15 hover:bg-[#4A1521]/40'
+                    : 'hover:bg-[#4A1521]/40',
+                ]"
               >
                 <!-- Booking ID -->
                 <td class="px-4 font-mono font-bold text-[#E5C378] truncate">
@@ -116,11 +134,28 @@
                   </div>
                 </td>
 
-                <!-- Stay Schedule -->
+                <!-- Stay Schedule + Due Soon / Due Today Badges -->
                 <td class="px-4">
                   <div class="text-white truncate">{{ b.check_in_date }} → {{ b.check_out_date }}</div>
-                  <div class="text-[11px] text-white/50 mt-0.5 truncate">
-                    {{ calculateNights(b.check_in_date, b.check_out_date) }} night(s)
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span class="text-[11px] text-white/50">
+                      {{ calculateNights(b.check_in_date, b.check_out_date) }} night(s)
+                    </span>
+                    <span
+                      v-if="getRowAlert(b)"
+                      :title="`${getRowAlert(b)?.badgeLabel} (${getRowAlert(b)?.countdownText})`"
+                      :class="[
+                        'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border',
+                        getRowAlert(b)?.level === 'overdue'
+                          ? 'bg-rose-950 text-rose-200 border-rose-500/60 animate-pulse'
+                          : getRowAlert(b)?.level === 'due_today'
+                          ? 'bg-amber-950 text-amber-200 border-amber-400/60'
+                          : 'bg-[#240A10] text-[#E5C378] border-[#E5C378]/50',
+                      ]"
+                    >
+                      <Clock class="w-2.5 h-2.5 shrink-0" />
+                      <span>{{ getRowAlert(b)?.shortBadge }} • {{ getRowAlert(b)?.countdownText }}</span>
+                    </span>
                   </div>
                 </td>
 
@@ -172,7 +207,7 @@
               <tr
                 v-for="i in emptySlots"
                 :key="`empty-${i}`"
-                class="h-[60px] pointer-events-none opacity-0 select-none"
+                class="h-[64px] pointer-events-none opacity-0 select-none"
                 aria-hidden="true"
               >
                 <td colspan="7" class="px-4">&nbsp;</td>
@@ -255,11 +290,18 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Clock } from 'lucide-vue-next';
 import ConfirmModal from './ConfirmModal.vue';
+import {
+  evaluateBookingCheckoutAlert,
+  getApproachingCheckoutAlerts,
+  toLocalDateString,
+  useCheckoutClock,
+} from '../../composables/useCheckoutAlerts';
 
 const props = defineProps<{
   bookings: any[];
+  focusRequest?: { bookingId: number; openConfirm: boolean; ts: number } | null;
 }>();
 
 const emit = defineEmits<{
@@ -268,13 +310,32 @@ const emit = defineEmits<{
 
 const PAGE_SIZE = 8;
 const currentPage = ref(1);
+const { nowMs } = useCheckoutClock(15000);
 
 const filter = ref<'active' | 'upcoming' | 'completed' | 'all'>('active');
 const selectedCheckoutBooking = ref<any | null>(null);
 const isProcessingCheckout = ref(false);
+const highlightedBookingId = ref<number | null>(null);
+
+const alertMap = computed(() => {
+  const map = new Map<number, ReturnType<typeof evaluateBookingCheckoutAlert>>();
+  for (const b of props.bookings || []) {
+    const info = evaluateBookingCheckoutAlert(b, nowMs.value);
+    if (info) map.set(Number(b.booking_id), info);
+  }
+  return map;
+});
+
+const approachingAlertsCount = computed(() =>
+  getApproachingCheckoutAlerts(props.bookings || [], nowMs.value).length
+);
+
+const getRowAlert = (booking: any) => {
+  return alertMap.value.get(Number(booking?.booking_id)) || null;
+};
 
 const filteredBookings = computed(() => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = toLocalDateString(new Date(nowMs.value));
   const list = props.bookings.filter((b) => {
     if (filter.value === 'active') return b.booking_status === 'checked-in';
     if (filter.value === 'upcoming')
@@ -296,6 +357,39 @@ watch(totalPages, (newTotal) => {
     currentPage.value = newTotal;
   }
 });
+
+watch(
+  () => props.focusRequest,
+  (req) => {
+    if (!req || !req.bookingId) return;
+    const target = (props.bookings || []).find((b) => Number(b.booking_id) === Number(req.bookingId));
+    if (!target) return;
+
+    filter.value = target.booking_status === 'checked-in' ? 'active' : 'all';
+
+    setTimeout(() => {
+      const idx = filteredBookings.value.findIndex((b) => Number(b.booking_id) === Number(req.bookingId));
+      if (idx >= 0) {
+        currentPage.value = Math.floor(idx / PAGE_SIZE) + 1;
+      }
+      highlightedBookingId.value = Number(req.bookingId);
+      setTimeout(() => {
+        if (highlightedBookingId.value === Number(req.bookingId)) {
+          highlightedBookingId.value = null;
+        }
+      }, 4000);
+
+      if (req.openConfirm && target.booking_status === 'checked-in') {
+        selectedCheckoutBooking.value = target;
+      }
+
+      const ledgerEl = document.getElementById('bookings-ledger');
+      if (ledgerEl) {
+        ledgerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 30);
+  }
+);
 
 const paginatedBookings = computed(() => {
   const start = (currentPage.value - 1) * PAGE_SIZE;

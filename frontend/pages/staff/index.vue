@@ -19,7 +19,12 @@
 
     <!-- Authenticated Staff Operations Portal -->
     <div v-else class="flex-1 flex flex-col">
-      <StaffHeader :current-user="adminUser" @logout="handleLogout" />
+      <StaffHeader
+        :current-user="adminUser"
+        :bookings="bookings"
+        @logout="handleLogout"
+        @select-checkout-booking="handleSelectCheckoutBooking"
+      />
 
       <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
         <div
@@ -42,6 +47,7 @@
         <!-- 2. Reservations & Check-out Desk -->
         <BookingsTable
           :bookings="bookings"
+          :focus-request="bookingFocusRequest"
           @checkout="handleCheckout"
         />
 
@@ -82,6 +88,15 @@ const bookings = ref<any[]>([]);
 const reviews = ref<any[]>([]);
 const reviewSummary = ref<any>({});
 const toastMessage = ref<string | null>(null);
+const bookingFocusRequest = ref<{ bookingId: number; openConfirm: boolean; ts: number } | null>(null);
+
+const handleSelectCheckoutBooking = (payload: { bookingId: number; openConfirm: boolean }) => {
+  bookingFocusRequest.value = {
+    bookingId: payload.bookingId,
+    openConfirm: payload.openConfirm,
+    ts: Date.now(),
+  };
+};
 
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 

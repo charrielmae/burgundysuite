@@ -5,6 +5,11 @@
       @open-my-bookings="isMyBookingsModalOpen = true"
     />
 
+    <GuestCheckoutReminderBanner
+      :active-bookings="guestActiveBookings"
+      @open-my-bookings="isMyBookingsModalOpen = true"
+    />
+
     <Hero
       :room-types="roomTypes"
       @search="handleHeroSearch"
@@ -69,6 +74,7 @@
       @close="isMyBookingsModalOpen = false"
       @checkout-complete="handleGuestCheckoutComplete"
       @open-review="openCheckoutReviewModal"
+      @verified-email="handleVerifiedGuestEmail"
     />
   </main>
 </template>
@@ -78,6 +84,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { useApi } from '../composables/useApi';
 import ReviewsSection from '../components/ReviewsSection.vue';
 import AutoReviewPopupModal from '../components/AutoReviewPopupModal.vue';
+import GuestCheckoutReminderBanner from '../components/GuestCheckoutReminderBanner.vue';
 
 const DEFAULT_SUITES = [
   {
@@ -175,6 +182,7 @@ const isReviewModalOpen = ref(false);
 const checkoutReviewBooking = ref<any | null>(null);
 const lastBookedEmail = ref<string>('');
 const reviewedBookingIds = ref<number[]>([]);
+const guestActiveBookings = ref<any[]>([]);
 const selectedSuiteTypeId = ref<number>(1);
 const heroCheckIn = ref<string>('');
 const heroCheckOut = ref<string>('');
@@ -204,25 +212,55 @@ const writeNumberList = (key: string, ids: number[]) => {
 };
 
 const checkTrackedBookingsForCheckout = async () => {
-  if (typeof window === 'undefined' || isReviewModalOpen.value) return;
+  if (typeof window === 'undefined') return;
   try {
     const raw = localStorage.getItem(ACTIVE_BOOKINGS_KEY);
     const tracked: any[] = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(tracked) || tracked.length === 0) return;
+    const savedEmail = (lastBookedEmail.value || localStorage.getItem('burgundy_last_booking_email') || '').trim();
+
+    const fetchedMap = new Map<number, any>();
+
+    if (savedEmail) {
+      const emailRes = await request<{ success: boolean; data: any[] }>(
+        `/api/bookings?email=${encodeURIComponent(savedEmail)}`
+      ).catch(() => null);
+      if (emailRes?.success && Array.isArray(emailRes.data)) {
+        for (const b of emailRes.data) {
+          if (b?.booking_id) fetchedMap.set(Number(b.booking_id), b);
+        }
+      }
+    }
+
+    if (Array.isArray(tracked)) {
+      for (const item of tracked) {
+        const bId = Number(item?.booking_id);
+        if (!bId || fetchedMap.has(bId)) continue;
+        const res = await request<{ success: boolean; data: any[] }>(`/api/bookings?id=${bId}`).catch(() => null);
+        const liveBooking = Array.isArray(res?.data)
+          ? res.data.find((b) => Number(b.booking_id) === bId)
+          : null;
+        if (liveBooking) fetchedMap.set(bId, liveBooking);
+      }
+    }
+
+    const allGuestBookings = Array.from(fetchedMap.values());
+    guestActiveBookings.value = allGuestBookings.filter((b) => b.booking_status === 'checked-in');
+
+    if (isReviewModalOpen.value || allGuestBookings.length === 0) return;
 
     const prompted = readNumberList(PROMPTED_BOOKINGS_KEY);
     const reviewed = readNumberList(REVIEWED_BOOKINGS_KEY);
 
-    for (const item of tracked) {
-      const bId = Number(item?.booking_id);
-      if (!bId || prompted.includes(bId) || reviewed.includes(bId)) continue;
+    // Only auto-prompt for bookings tracked during this guest's stay/session
+    const trackedIds = new Set<number>(
+      Array.isArray(tracked) ? tracked.map((t) => Number(t?.booking_id)).filter(Boolean) : []
+    );
 
-      const res = await request<{ success: boolean; data: any[] }>(`/api/bookings?id=${bId}`);
-      const liveBooking = Array.isArray(res.data)
-        ? res.data.find((b) => Number(b.booking_id) === bId)
-        : null;
+    for (const liveBooking of allGuestBookings) {
+      const bId = Number(liveBooking.booking_id);
+      if (!bId || !trackedIds.has(bId) || prompted.includes(bId) || reviewed.includes(bId)) continue;
 
-      if (liveBooking && liveBooking.booking_status === 'completed') {
+      if (liveBooking.booking_status === 'completed') {
         writeNumberList(PROMPTED_BOOKINGS_KEY, [...prompted, bId]);
         openCheckoutReviewModal(liveBooking);
         break;
@@ -319,13 +357,30 @@ const closeReviewModal = () => {
   checkoutReviewBooking.value = null;
 };
 
-const handleReviewSubmitted = (bookingId?: number) => {
+const handleReviewSubmitted = async (bookingId?: number, createdReview?: any) => {
   if (bookingId) {
     const next = Array.from(new Set([...reviewedBookingIds.value, Number(bookingId)]));
     reviewedBookingIds.value = next;
     writeNumberList(REVIEWED_BOOKINGS_KEY, next);
   }
-  fetchReviews();
+  if (createdReview && createdReview.comment) {
+    const deduped = reviews.value.filter(
+      (r) => Number(r.review_id) !== Number(createdReview.review_id)
+    );
+    reviews.value = [createdReview, ...deduped];
+    reviewSummary.value = {
+      ...reviewSummary.value,
+      total_count: reviews.value.length,
+    };
+  }
+  await fetchReviews();
+};
+
+const handleVerifiedGuestEmail = (verifiedEmail: string) => {
+  if (verifiedEmail) {
+    lastBookedEmail.value = verifiedEmail;
+    checkTrackedBookingsForCheckout();
+  }
 };
 
 const openReservationModal = (suiteTypeId?: number) => {
@@ -377,6 +432,7 @@ const handleBookingSuccess = (booking?: any) => {
   }
   fetchRoomTypes();
   fetchAvailability();
+  checkTrackedBookingsForCheckout();
 };
 
 const handleOpenManageBooking = (guestEmail?: string) => {
@@ -391,6 +447,9 @@ const handleOpenManageBooking = (guestEmail?: string) => {
 };
 
 const handleGuestCheckoutComplete = (checkedOutBooking: any) => {
+  guestActiveBookings.value = guestActiveBookings.value.filter(
+    (b) => Number(b.booking_id) !== Number(checkedOutBooking?.booking_id)
+  );
   fetchRoomTypes();
   fetchAvailability();
   openCheckoutReviewModal(checkedOutBooking);

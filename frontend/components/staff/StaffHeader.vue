@@ -37,6 +37,12 @@
           Guest Portal
         </NuxtLink>
 
+        <CheckoutNotificationBell
+          :bookings="bookings || []"
+          variant="staff"
+          @select-booking="$emit('select-checkout-booking', $event)"
+        />
+
         <div v-if="currentUser" class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#12080B] border border-zinc-500/30 shadow-md">
           <div class="w-7 h-7 rounded-full bg-zinc-700/80 text-zinc-200 border border-zinc-400/40 text-xs font-bold flex items-center justify-center">
             {{ currentUser.first_name?.[0] || 'S' }}
@@ -66,12 +72,15 @@
 
 <script setup lang="ts">
 import { LogOut } from 'lucide-vue-next';
+import CheckoutNotificationBell from '../shared/CheckoutNotificationBell.vue';
 
 defineProps<{
   currentUser?: any;
+  bookings?: any[];
 }>();
 
 defineEmits<{
   (e: 'logout'): void;
+  (e: 'select-checkout-booking', payload: { bookingId: number; openConfirm: boolean }): void;
 }>();
 </script>

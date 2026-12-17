@@ -26,6 +26,77 @@
               <span class="text-white/60 block text-[10px] uppercase tracking-wider">Service</span>
               <span class="font-bold text-emerald-300 text-sm">{{ summary.average_service || '5.0' }} ★</span>
             </div>
+            <div class="w-px h-7 bg-[#5A1C2A]" />
+            <div>
+              <span class="text-white/60 block text-[10px] uppercase tracking-wider">Verified</span>
+              <span class="font-bold text-white text-sm">{{ summary.total_count || displayReviews.length }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Latest Post-Checkout Feedback Cards (Immediately visible when customers submit checkout feedback) -->
+      <div v-if="latestCheckoutReviews.length > 0" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E5C378] flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Latest Verified Check-Out Feedback</span>
+          </span>
+          <span class="text-[11px] text-white/50">
+            Live across Guest, Staff & Admin Portals
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div
+            v-for="rev in latestCheckoutReviews"
+            :key="'latest-' + rev.review_id"
+            class="p-5 rounded-2xl bg-[#381018]/95 border border-[#E5C378]/35 shadow-xl flex flex-col justify-between space-y-3"
+          >
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div
+                    class="w-9 h-9 rounded-full bg-[#240A10] border border-[#E5C378]/40 flex items-center justify-center text-xs font-bold text-[#E5C378] shrink-0"
+                  >
+                    {{ getInitials(rev.guest_name) }}
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-white truncate">{{ rev.guest_name }}</p>
+                    <p class="text-[11px] text-[#E5C378]/85 truncate">
+                      {{ rev.room_type || 'Luxury Suite' }}
+                      <span v-if="rev.created_at" class="text-white/45">• {{ formatDate(rev.created_at) }}</span>
+                    </p>
+                  </div>
+                </div>
+                <span class="text-[10px] font-bold text-[#E5C378] bg-[#240A10] px-2.5 py-1 rounded-full border border-[#5A1C2A] shrink-0">
+                  {{ rev.overall_rating }}.0 ★
+                </span>
+              </div>
+
+              <p class="text-xs sm:text-sm text-white/90 leading-relaxed">
+                “{{ rev.comment }}”
+              </p>
+
+              <div
+                v-if="rev.staff_reply"
+                class="p-3 rounded-xl bg-[#240A10]/90 border border-emerald-500/30 text-xs space-y-1"
+              >
+                <span class="text-emerald-300 font-bold block text-[11px]">
+                  Official Response • {{ rev.replied_by || 'Resort Team' }}
+                </span>
+                <p class="text-white/80 text-xs">{{ rev.staff_reply }}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[10px] text-white/60 pt-2 border-t border-[#5A1C2A]/60">
+              <div class="flex items-center gap-2">
+                <span>Room <strong class="text-[#E5C378]">{{ rev.room_rating }}/5</strong></span>
+                <span>•</span>
+                <span>Service <strong class="text-emerald-300">{{ rev.service_rating }}/5</strong></span>
+              </div>
+              <span class="text-emerald-300 font-semibold uppercase tracking-wider">Verified Stay</span>
+            </div>
           </div>
         </div>
       </div>
@@ -149,9 +220,14 @@ defineEmits<{
   (e: 'open-review-modal'): void;
 }>();
 
+const latestCheckoutReviews = computed(() => {
+  return (props.reviews || [])
+    .filter((r) => Boolean(r.booking_id) || Number(r.review_id) > 7)
+    .slice(0, 6);
+});
+
 const displayReviews = computed(() => {
   if (props.reviews.length >= 4) return props.reviews;
-  // Ensure enough cards for smooth dual-row marquee even with few DB rows
   const fallback = [
     {
       review_id: 901,
@@ -245,4 +321,13 @@ const getInitials = (name?: string) => {
 
 const toHandle = (label: string) =>
   label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+const formatDate = (iso?: string) => {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  } catch {
+    return iso;
+  }
+};
 </script>

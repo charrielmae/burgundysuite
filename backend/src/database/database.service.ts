@@ -1609,10 +1609,9 @@ export class DatabaseService {
     if (this.cloudflareService.isCloudflareD1Configured()) {
       try {
         await this.cloudflareService.queryCloudflareD1(
-          `INSERT INTO GUEST_REVIEW (review_id, booking_id, room_type_id, target_type, guest_name, guest_email, room_rating, service_rating, overall_rating, comment, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          `INSERT INTO GUEST_REVIEW (booking_id, room_type_id, target_type, guest_name, guest_email, room_rating, service_rating, overall_rating, comment, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           [
-            review.review_id,
             review.booking_id,
             review.room_type_id,
             review.target_type,

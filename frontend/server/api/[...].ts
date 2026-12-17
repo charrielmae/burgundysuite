@@ -1293,16 +1293,28 @@ export default defineEventHandler(async (event) => {
 
   // Guest Reviews & Feedback (/api/reviews)
   if (cleanPath === '/api/reviews' && method === 'GET') {
+    setHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate');
     const query = getQuery(event);
     const roomTypeId = query.roomTypeId && query.roomTypeId !== 'all' ? Number(query.roomTypeId) : undefined;
     const targetType = query.targetType && query.targetType !== 'all' ? String(query.targetType) : undefined;
 
-    let reviewsList = Array.isArray(db.GUEST_REVIEW) ? [...db.GUEST_REVIEW] : [];
+    const localReviews = Array.isArray(db.GUEST_REVIEW) ? [...db.GUEST_REVIEW] : [];
+    let reviewsList = [...localReviews];
     try {
       const { getReviewsFromD1 } = await import('../utils/d1');
       const d1Reviews = await getReviewsFromD1();
       if (Array.isArray(d1Reviews) && d1Reviews.length > 0) {
-        reviewsList = d1Reviews;
+        const seenKeys = new Set(
+          d1Reviews.map(
+            (r: any) => `${Number(r.review_id)}|${String(r.guest_email || '').toLowerCase()}|${String(r.created_at || '')}`
+          )
+        );
+        const seenIds = new Set(d1Reviews.map((r: any) => Number(r.review_id)));
+        const unsyncedLocal = localReviews.filter((r: any) => {
+          const key = `${Number(r.review_id)}|${String(r.guest_email || '').toLowerCase()}|${String(r.created_at || '')}`;
+          return !seenKeys.has(key) && !seenIds.has(Number(r.review_id));
+        });
+        reviewsList = [...unsyncedLocal, ...d1Reviews];
       }
     } catch { }
 
@@ -1312,7 +1324,7 @@ export default defineEventHandler(async (event) => {
         : null;
       return {
         ...rev,
-        room_type: rt?.room_type || rev.room_type || (rev.target_type === 'service' ? 'Resort Service' : 'All Suites'),
+        room_type: rev.room_type || rt?.room_type || (rev.target_type === 'service' ? 'Resort Service' : 'Luxury Suite'),
       };
     });
 
@@ -1323,7 +1335,11 @@ export default defineEventHandler(async (event) => {
       reviewsList = reviewsList.filter((r: any) => r.target_type === targetType);
     }
 
-    reviewsList.sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    reviewsList.sort((a: any, b: any) => {
+      const timeDiff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      if (timeDiff !== 0) return timeDiff;
+      return Number(b.review_id || 0) - Number(a.review_id || 0);
+    });
 
     const total = reviewsList.length;
     const avg = (vals: number[]) =>
@@ -1356,17 +1372,19 @@ export default defineEventHandler(async (event) => {
 
       if (!Array.isArray(db.GUEST_REVIEW)) db.GUEST_REVIEW = [];
       const maxId = db.GUEST_REVIEW.reduce((m: number, r: any) => Math.max(m, Number(r.review_id) || 0), 0);
-      const roomTypeId = body.room_type_id ? Number(body.room_type_id) : null;
-      const rt = roomTypeId
-        ? (db.ROOM_TYPE_DETAILS || []).find((t: any) => t.room_type_id === roomTypeId)
+      const parsedRoomTypeId = body.room_type_id ? Number(body.room_type_id) : null;
+      const validRoomTypeId = parsedRoomTypeId && !isNaN(parsedRoomTypeId) ? parsedRoomTypeId : null;
+      const rt = validRoomTypeId
+        ? (db.ROOM_TYPE_DETAILS || []).find((t: any) => Number(t.room_type_id) === validRoomTypeId)
         : null;
+      const requestedRoomTypeName = String(body.room_type || '').trim();
 
-      const newReview = {
+      let newReview: any = {
         review_id: maxId + 1,
         booking_id: body.booking_id ? Number(body.booking_id) : null,
-        room_type_id: rt ? rt.room_type_id : null,
-        room_type: rt ? rt.room_type : 'Resort Service',
-        target_type: body.target_type || (rt ? 'both' : 'service'),
+        room_type_id: validRoomTypeId,
+        room_type: rt?.room_type || requestedRoomTypeName || (validRoomTypeId ? 'Luxury Suite' : 'Resort Service'),
+        target_type: body.target_type || (validRoomTypeId ? 'both' : 'service'),
         guest_name: guestName,
         guest_email: guestEmail,
         room_rating: roomRating,
@@ -1381,9 +1399,22 @@ export default defineEventHandler(async (event) => {
 
       try {
         const { createReviewInD1 } = await import('../utils/d1');
-        await createReviewInD1(newReview);
-      } catch { }
+        const d1Created = await createReviewInD1({
+          ...newReview,
+          review_id: undefined,
+        });
+        if (d1Created) {
+          newReview = {
+            ...newReview,
+            ...d1Created,
+            room_type: d1Created.room_type || newReview.room_type,
+          };
+        }
+      } catch (d1Err) {
+        console.warn('[D1 Create Review Warning]:', d1Err);
+      }
 
+      db.GUEST_REVIEW = db.GUEST_REVIEW.filter((r: any) => Number(r.review_id) !== Number(newReview.review_id));
       db.GUEST_REVIEW.unshift(newReview);
       saveStore(db);
 
@@ -1441,21 +1472,33 @@ export default defineEventHandler(async (event) => {
     const now = new Date().toISOString();
     const repliedBy = String(body.replied_by || `${authUser.userName} (${authUser.role})`).trim();
 
+    let d1Replied = false;
     try {
       const { replyToReviewInD1 } = await import('../utils/d1');
-      await replyToReviewInD1(reviewId, staffReply, repliedBy, now);
+      d1Replied = await replyToReviewInD1(reviewId, staffReply, repliedBy, now);
     } catch { }
 
     const target = (db.GUEST_REVIEW || []).find((r: any) => Number(r.review_id) === reviewId);
-    if (!target) {
+    if (!target && !d1Replied) {
       throw createError({ statusCode: 404, statusMessage: 'Review not found.' });
     }
-    target.staff_reply = staffReply;
-    target.replied_by = repliedBy;
-    target.replied_at = now;
-    saveStore(db);
+    if (target) {
+      target.staff_reply = staffReply;
+      target.replied_by = repliedBy;
+      target.replied_at = now;
+      saveStore(db);
+    }
 
-    return { success: true, message: 'Response posted successfully.', data: target };
+    return {
+      success: true,
+      message: 'Response posted successfully.',
+      data: target || {
+        review_id: reviewId,
+        staff_reply: staffReply,
+        replied_by: repliedBy,
+        replied_at: now,
+      },
+    };
   }
 
   // Presence: Heartbeat (/api/presence/heartbeat)

@@ -171,6 +171,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'checkout-complete', booking: any): void;
   (e: 'open-review', booking: any): void;
+  (e: 'verified-email', email: string): void;
 }>();
 
 const { request } = useApi();
@@ -190,10 +191,15 @@ const handleSearch = async () => {
   error.value = null;
 
   try {
+    const cleanEmail = email.value.trim();
     const res = await request<{ success: boolean; data: any[] }>(
-      `/api/bookings?email=${encodeURIComponent(email.value.trim())}`
+      `/api/bookings?email=${encodeURIComponent(cleanEmail)}`
     );
     bookings.value = (res.data || []).slice().sort((a, b) => Number(b.booking_id || 0) - Number(a.booking_id || 0));
+    if (typeof window !== 'undefined' && bookings.value.length > 0) {
+      localStorage.setItem('burgundy_last_booking_email', cleanEmail);
+      emit('verified-email', cleanEmail);
+    }
   } catch (err) {
     error.value = (err as Error).message;
   } finally {

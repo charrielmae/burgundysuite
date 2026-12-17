@@ -60,6 +60,12 @@
             <span>Export Report</span>
           </button>
 
+          <CheckoutNotificationBell
+            :bookings="bookings || []"
+            variant="admin"
+            @select-booking="$emit('select-checkout-booking', $event)"
+          />
+
           <div v-if="currentUser" class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#240A10] border border-[#5A1C2A] shadow-md">
             <div class="w-7 h-7 rounded-full bg-[#5A1C2A] text-[#E5C378] border border-[#E5C378]/30 text-xs font-bold flex items-center justify-center shadow-xs">
               {{ currentUser.first_name?.[0] || 'A' }}
@@ -84,15 +90,22 @@
           </div>
         </div>
 
-        <!-- Mobile Hamburger Button -->
-        <button
-          type="button"
-          @click="mobileMenuOpen = true"
-          aria-label="Open admin menu"
-          class="md:hidden p-2 rounded-xl bg-[#240A10] border border-[#5A1C2A] text-white hover:text-[#E5C378] transition-colors cursor-pointer flex items-center justify-center shadow-xs shrink-0"
-        >
-          <Menu class="w-5 h-5" />
-        </button>
+        <!-- Mobile Notification Bell + Hamburger Button -->
+        <div class="md:hidden flex items-center gap-2 shrink-0">
+          <CheckoutNotificationBell
+            :bookings="bookings || []"
+            variant="admin"
+            @select-booking="$emit('select-checkout-booking', $event)"
+          />
+          <button
+            type="button"
+            @click="mobileMenuOpen = true"
+            aria-label="Open admin menu"
+            class="p-2 rounded-xl bg-[#240A10] border border-[#5A1C2A] text-white hover:text-[#E5C378] transition-colors cursor-pointer flex items-center justify-center shadow-xs"
+          >
+            <Menu class="w-5 h-5" />
+          </button>
+        </div>
       </div>
     </header>
 
@@ -195,11 +208,13 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Download, LogOut, Plus, UserPlus, Cloud, Menu, X } from 'lucide-vue-next';
+import CheckoutNotificationBell from '../shared/CheckoutNotificationBell.vue';
 
 const mobileMenuOpen = ref(false);
 
 defineProps<{
   currentUser?: any;
+  bookings?: any[];
 }>();
 
 defineEmits<{
@@ -207,6 +222,7 @@ defineEmits<{
   (e: 'open-add-suite'): void;
   (e: 'open-accounts'): void;
   (e: 'open-cloudflare'): void;
+  (e: 'select-checkout-booking', payload: { bookingId: number; openConfirm: boolean }): void;
   (e: 'logout'): void;
 }>();
 </script>
