@@ -414,6 +414,10 @@
               <span class="text-white/60">Payment Method</span>
               <span class="text-emerald-400 font-semibold">{{ paymentMethod }}</span>
             </div>
+            <div class="flex justify-between items-center">
+              <span class="text-white/60">Cancel Booking </span>
+              <span class="text-white">{{ checkIn }} to {{ checkOut }}</span>
+            </div>
           </div>
 
           <div class="pt-4 flex flex-wrap items-center justify-center gap-3">
@@ -426,10 +430,9 @@
             </button>
             <button
               type="button"
-              @click="$emit('close')"
-              class="px-8 py-3 rounded-full bg-[#E5C378] text-[#2B0E14] text-xs font-bold uppercase tracking-wider hover:bg-[#D4AF37] transition-colors cursor-pointer"
+              @click="$emit('manage-booking', email)"
+              class="px-6 py-3 rounded-full bg-[#381018] border border-[#E5C378]/50 text-[#E5C378] text-xs font-bold uppercase tracking-wider hover:bg-[#5A1C2A] transition-colors cursor-pointer"
             >
-              Done & Return to Haven
             </button>
           </div>
         </div>
@@ -470,6 +473,7 @@ const props = defineProps<{
   initialRoomTypeId?: number;
   initialCheckIn?: string;
   initialCheckOut?: string;
+  CancelBooking?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -487,6 +491,8 @@ const error = ref<string | null>(null);
 const roomTypeId = ref<number>(props.initialRoomTypeId || 1);
 const checkIn = ref<string>(props.initialCheckIn || '');
 const checkOut = ref<string>(props.initialCheckOut || '');
+const cancelBooking = ref<boolean>(props.CancelBooking || false);
+
 
 const firstName = ref('');
 const lastName = ref('');
